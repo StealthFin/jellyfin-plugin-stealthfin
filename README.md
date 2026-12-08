@@ -1,0 +1,130 @@
+# StealthFin server plugin
+
+Jellyfin server plugin for the StealthFin app. It replaces the Streamyfin plugin
+the app used before; the routes keep the same shape under `/StealthFin`.
+
+## What it does (0.7.0)
+
+- **App settings:** a form in the dashboard offers every simple app setting
+  with three choices: *App-Standard* (the plugin says nothing; the app's own
+  default or the user's choice holds), *Vorgabe* (applied once, the user may
+  change it; applied again when the default here changes) and *Fest* (always
+  applies, the user cannot change it). Settings the form does not offer stay
+  in a JSON box. Stored as before: setting key → `{ "locked": bool, "value": … }`,
+  plus blocks such as `seerr`. Without the plugin the app keeps its own
+  settings. Keys that look like credentials (api key, password, secret, token)
+  only reach administrators.
+- **Libraries kept off the home:** pick libraries by name in the dashboard; their
+  titles stay out of Continue watching, Next up and the recently added or
+  released rows on every device. Served to the app as the locked setting
+  `homeExcludedLibraries`.
+- **Home rows:** group «Startseite» on the dashboard page: rows (title, kind
+  library query / next up / latest, library, item types, sort, filter, limit,
+  orientation) can be added, edited, deleted and moved; a button fills the list
+  with the default rows. A fresh install sends these defaults (Continue
+  watching, Next up, Latest and Recently released per movie and per series
+  library, found by library type when the app asks, and the Libraries tiles).
+  With «Eingebaute Startseite verwenden» on, nothing is sent and the app builds
+  its own home; off (default), the rows go out as the locked setting `home` (`{ sections: [...] }`). The old Streamyfin
+  settings are not imported.
+- **Language lists of the library filters:** favorites (listed first, in this
+  order) and hidden languages (left out), as language codes; one list for the
+  audio and the subtitle filter. Served as the locked settings
+  `languageFavorites` and `languageHidden`. The app lists only languages that
+  occur in the library, once per language, named in the app's language.
+- **Dashboard page:** built like the app's settings (same categories, groups,
+  order and wording), in the app's colors; entry in the dashboard sidebar.
+  The plugin carries the StealthFin logo as its plugin image.
+- **Own settings per account:** `GET/PUT /StealthFin/v1/settings/mine` keep the
+  settings a user changed in the app (key to value), so every device of the
+  account shows them. PUT merges `values` and drops the keys in `remove`;
+  credential-like keys are refused.
+- **Push devices:** the app registers its push token per device. One install
+  belongs to one account at a time.
+- **Notification choices and awaited titles:** stored per account.
+- **Badge:** `GET /StealthFin/ClientIcon` serves the app's badge, which the app
+  names as its `IconUrl`, so the dashboard shows the StealthFin logo.
+
+- **Image pre-rendering (0.7.0):** fills the server's resized-image cache with
+  the sizes the app asks for (poster 300/400/500 px, landscape cards, detail
+  poster, backdrop 2000x1100, logo 200/300/400 px high; list in
+  `Images/ImageVariants.cs`), through the server's own image processor with
+  the options of its image endpoint, so the endpoint finds the same cache
+  file. New and changed items are rendered once the library has been quiet
+  for 60 s; the scheduled task «StealthFin: Bilder vorberechnen» (default
+  daily 03:30) checks everything and renders only what is missing or whose
+  image changed; it can be cancelled and continues where it stopped. On/off,
+  parallelism (1 or 2) and the pause per item are set in the dashboard.
+  Progress is kept in `<data>/StealthFin/prerender-state.json`.
+- **Push (Firebase Cloud Messaging, Android):** with the service account of the
+  app's Firebase project set in the dashboard, the plugin sends
+  - new films and episodes, once the library is quiet for a while
+    (default 120 s); a season comes as one notification; episodes only of
+    followed shows (favourite or started, as the person chose; both off: all);
+    muted libraries and shows are left out;
+  - titles a person waited for, as their own notification (told after a pause);
+  - to administrators: account locked, failed sign-in, someone came online,
+    someone started playing, failed task, plugin installed/updated/removed
+    (never about their own sessions).
+  Messages are data-only (title, message, body, channelId, categoryId), in
+  German or English by the device's language. Tokens Firebase no longer knows
+  are forgotten.
+
+Not in this version: the Seerr events (`seerrRequests`, `seerrPending`) and
+pushes to iOS (StealthFin has no Firebase on iOS).
+
+Data lives in `<config>/plugins/configurations/StealthFin/<userId>.json` and is
+deleted together with the account.
+
+## API
+
+All routes except the badge need a normal Jellyfin token and act on that
+token's account. Answers are camelCase JSON.
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/StealthFin/ClientIcon` | App badge (PNG), no sign-in |
+| GET | `/StealthFin/v1/config/resolved` | Settings for the caller |
+| GET | `/StealthFin/config` | `{ "settings": … }`, for older apps |
+| POST | `/StealthFin/device` | `{ token, deviceId, language, serverUrl, capabilities }` |
+| DELETE | `/StealthFin/device/{deviceId}` | Forget a device (sign out) |
+| GET/PUT | `/StealthFin/v1/notifications/mine` | Read / replace events, muted libraries, follow |
+| POST/DELETE | `/StealthFin/v1/notifications/mine/pause` | `{ "hours": 8 }` or `null`; lift |
+| POST/DELETE | `/StealthFin/v1/notifications/mine/shows/{seriesId}/mute` | Mute / unmute a show |
+| GET/POST | `/StealthFin/v1/notifications/mine/awaited` | List / add `{ mediaType, tmdbId, title, … }` |
+| DELETE | `/StealthFin/v1/notifications/mine/awaited/{movie\|tv}/{tmdbId}` | Stop waiting |
+| POST | `/StealthFin/v1/notifications/mine/test` | Test push to the caller's devices (`{ "reached": n }`, 409 without service account) |
+
+## Build and test
+
+```bash
+dotnet build Jellyfin.Plugin.StealthFin -c Release
+test/e2e.sh /tmp/sf-e2e        # throwaway Jellyfin 12.4 in Docker, fake FCM on the host
+```
+
+Install: copy `Jellyfin.Plugin.StealthFin.dll` into
+`<config>/plugins/StealthFin_<version>/` and restart the server.
+
+The released 0.7.0.0 DLL was built with .NET SDK 11.0.100; that SDK
+reproduces its code exactly.
+
+Targets Jellyfin 12.0 and later (built against `Jellyfin.Controller` 12.0.0).
+
+## License
+
+The StealthFin plugin is free software, licensed under the GNU Affero
+General Public License v3.0 or later. See the LICENSE file.
+
+Source code: https://github.com/StealthFin/jellyfin-plugin-stealthfin
+Each released version is tagged there with the same version number.
+
+The name "StealthFin" and the StealthFin logo are not covered by this
+license. All rights in the name and logo are reserved. Modified versions
+must use a different name and logo.
+
+## Build and package
+
+`./build.sh` builds (Release) and writes `artifacts/StealthFin_<version>.zip`
+with the dll, `meta.json` (including `imagePath` for the plugin image) and
+`logo.png`. Unpack it into the server's `plugins/StealthFin_<version>/`.
+A plugin catalog manifest needs `imageUrl` for the logo in the catalog.

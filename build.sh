@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Builds the plugin and packs it for Jellyfin: artifacts/StealthFin_<version>.zip
+# holds the dll, meta.json and logo.png (the plugin image the dashboard lists).
+set -euo pipefail
+HERE=$(cd "$(dirname "$0")" && pwd)
+PROJ=$HERE/Jellyfin.Plugin.StealthFin
+VERSION=$(sed -n 's:.*<AssemblyVersion>\(.*\)</AssemblyVersion>.*:\1:p' "$PROJ/Jellyfin.Plugin.StealthFin.csproj")
+dotnet build "$PROJ" -c Release --nologo -v q
+OUT=$HERE/artifacts/StealthFin_$VERSION
+rm -rf "$OUT" && mkdir -p "$OUT"
+cp "$PROJ/bin/Release/net10.0/Jellyfin.Plugin.StealthFin.dll" "$OUT/"
+cp "$PROJ/Resources/logo.png" "$OUT/logo.png"
+cat > "$OUT/meta.json" <<JSON
+{"category":"General","changelog":"0.7.0: pre-renders the image sizes the app asks for (new items at once, all items nightly, task StealthFin: Bilder vorberechnen).","description":"Server side of the StealthFin app: app settings, notification choices, push devices.","guid":"46863e4a-e2cb-4063-84ab-dc7afed43029","imagePath":"logo.png","name":"StealthFin","overview":"Server side of the StealthFin app","owner":"StealthFin","targetAbi":"12.0.0.0","timestamp":"$(date -u +%Y-%m-%dT%H:%M:%SZ)","version":"$VERSION","status":"Active","autoUpdate":false,"assemblies":[]}
+JSON
+(cd "$OUT" && rm -f "../StealthFin_$VERSION.zip" && zip -q "../StealthFin_$VERSION.zip" Jellyfin.Plugin.StealthFin.dll meta.json logo.png)
+echo "$HERE/artifacts/StealthFin_$VERSION.zip"

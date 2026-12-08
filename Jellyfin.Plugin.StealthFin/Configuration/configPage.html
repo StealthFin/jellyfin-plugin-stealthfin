@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="de">
+<head><meta charset="utf-8"><title>StealthFin</title></head>
+<body>
+<div id="StealthFinConfigPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-textarea">
+  <style>
+    /* The app's look: dark cards, grey upper-case group titles, purple accent. */
+    #StealthFinConfigPage { --sf-bg: #151718; --sf-card: #171717; --sf-line: #3D3C40; --sf-text: #ECEDEE; --sf-sub: #9899A1; --sf-title: #8E8D91; --sf-accent: #9334E9; --sf-field: #262626; }
+    #StealthFinConfigPage .sf-wrap { max-width: 980px; margin: 0 auto; color: var(--sf-text); }
+    #StealthFinConfigPage .sf-head { display: flex; align-items: center; gap: .8em; margin: .4em 0 .8em; }
+    #StealthFinConfigPage .sf-head img { width: 44px; height: 44px; border-radius: 10px; }
+    #StealthFinConfigPage .sf-head h2 { margin: 0; }
+    #StealthFinConfigPage .sf-legend { color: var(--sf-sub); font-size: .9em; line-height: 1.5; background: var(--sf-card); border-radius: 12px; padding: .9em 1.1em; }
+    #StealthFinConfigPage .sf-legend b { color: var(--sf-text); }
+    #StealthFinConfigPage .sf-cat { margin: 2.2em 0 .3em; font-size: 1.35em; font-weight: 600; border-left: 4px solid var(--sf-accent); padding-left: .55em; }
+    #StealthFinConfigPage .sf-gtitle { margin: 1.3em 0 .35em 1em; text-transform: uppercase; color: var(--sf-title); font-size: .78em; letter-spacing: .02em; }
+    #StealthFinConfigPage .sf-card { background: var(--sf-card); border-radius: 12px; overflow: hidden; }
+    #StealthFinConfigPage .sf-row { display: grid; grid-template-columns: minmax(0, 1fr) 150px minmax(0, 210px); gap: .8em; align-items: center; padding: .7em 1em; border-bottom: 1px solid var(--sf-line); }
+    #StealthFinConfigPage .sf-row:last-child { border-bottom: 0; }
+    #StealthFinConfigPage .sf-hint { color: var(--sf-sub); font-size: .8em; margin-top: .2em; line-height: 1.35; }
+    #StealthFinConfigPage .sf-ghint { color: var(--sf-sub); font-size: .8em; margin: .35em 0 0 1em; line-height: 1.4; }
+    #StealthFinConfigPage .sf-body { padding: .8em 1em; }
+    #StealthFinConfigPage .sf-unit { display: flex; align-items: center; gap: .4em; }
+    #StealthFinConfigPage .sf-unit span { color: var(--sf-sub); font-size: .85em; }
+    #StealthFinConfigPage select, #StealthFinConfigPage input.sf-in { width: 100%; box-sizing: border-box; padding: .4em .5em; background: var(--sf-field); color: var(--sf-text); border: 1px solid var(--sf-line); border-radius: 8px; font: inherit; }
+    #StealthFinConfigPage input.sf-in[disabled], #StealthFinConfigPage select[disabled] { opacity: .35; }
+    #StealthFinConfigPage .sf-err { color: #e57373; }
+    #StealthFinConfigPage .sf-libs label { display: block; margin: .3em 0; }
+    #StealthFinConfigPage .sf-pre { color: var(--sf-sub); font-size: .85em; margin-top: .3em; }
+    #StealthFinConfigPage .sf-lbl { display: block; margin: .6em 0 .25em; }
+    #StealthFinConfigPage .sf-save { margin-top: 2em; }
+    #StealthFinConfigPage .sf-save button { background: var(--sf-accent) !important; color: #fff !important; border-radius: 10px; }
+    #StealthFinConfigPage .sf-hrow { border-bottom: 1px solid var(--sf-line); padding: .8em 1em; }
+    #StealthFinConfigPage .sf-hrow:last-child { border-bottom: 0; }
+    #StealthFinConfigPage .sf-hgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: .6em .8em; }
+    #StealthFinConfigPage .sf-hgrid label { display: block; color: var(--sf-sub); font-size: .8em; margin-bottom: .15em; }
+    #StealthFinConfigPage .sf-hbar { display: flex; gap: .5em; align-items: center; margin-bottom: .6em; }
+    #StealthFinConfigPage .sf-hbar b { flex: 1; }
+    #StealthFinConfigPage .sf-hbtn { background: var(--sf-field) !important; color: var(--sf-text) !important; border-radius: 8px; padding: .3em .8em; border: 1px solid var(--sf-line); cursor: pointer; font: inherit; }
+    #StealthFinConfigPage .sf-hbtn[disabled] { opacity: .3; cursor: default; }
+    #StealthFinConfigPage .sf-hactions { display: flex; gap: .6em; flex-wrap: wrap; padding: .8em 1em; }
+    #StealthFinConfigPage .sf-multi label { display: block; color: var(--sf-sub); font-size: .8em; margin: .35em 0 .1em; }
+    #StealthFinConfigPage .sf-multi.sf-v label { color: var(--sf-text); font-size: .9em; }
+    #StealthFinConfigPage .sf-json { width: 100% !important; }
+    @media (max-width: 720px) { #StealthFinConfigPage .sf-row { grid-template-columns: 1fr; } }
+  </style>
+  <div data-role="content">
+    <div class="content-primary sf-wrap">
+      <div class="sf-head"><img src="../StealthFin/ClientIcon" alt="" /><h2>StealthFin</h2></div>
+      <p class="sf-legend">Aufbau, Gruppen und Bezeichnungen wie in den Einstellungen der App. Jede Einstellung der App hat hier drei Möglichkeiten:<br>
+        <b>App-Standard</b>: das Plugin sagt nichts, es gilt, was die App selbst vorsieht oder der Benutzer gewählt hat.<br>
+        <b>Vorgabe</b>: der Wert wird in jede App übernommen, der Benutzer darf ihn danach ändern. Ändert sich die Vorgabe hier, wird sie erneut übernommen.<br>
+        <b>Fest</b>: der Wert gilt immer, der Benutzer kann ihn in der App nicht ändern.<br>
+        Ohne dieses Plugin nimmt die App ihre eigenen Einstellungen. Zugangsdaten (API-Schlüssel) erhalten nur Administratoren.</p>
+      <form id="StealthFinConfigForm">
+        <div id="SfGroups"></div>
+
+        <h3 class="sf-cat">Nur im Plugin</h3>
+        <div class="sf-gtitle">Weitere Einstellungen (JSON)</div>
+        <div class="sf-card sf-body">
+          <p class="sf-hint" style="margin-top:0">Einstellungen, die das Formular oben nicht kennt (z. B. Startseite, Bibliotheksoptionen, Sprachen), in der Form
+            <code>{ "schluessel": { "locked": true|false, "value": … } }</code>. Sie bleiben beim Speichern erhalten.</p>
+          <div class="inputContainer">
+            <textarea is="emby-textarea" id="SfExtraJson" rows="24" label="Weitere Einstellungen (JSON)" class="sf-json" style="font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em;width:100%;min-height:26em;box-sizing:border-box;white-space:pre"></textarea>
+            <div class="fieldDescription sf-err" id="SfExtraError"></div>
+          </div>
+        </div>
+
+        <div class="sf-gtitle">Push (Firebase Cloud Messaging)</div>
+        <div class="sf-card sf-body">
+          <p class="sf-hint" style="margin-top:0">Dienstkonto-Schlüssel (JSON) des Firebase-Projekts, mit dem die App gebaut ist
+            (Firebase-Konsole → Projekteinstellungen → Dienstkonten → Neuen privaten Schlüssel erstellen).
+            Leer: es werden keine Mitteilungen verschickt.</p>
+          <div class="inputContainer">
+            <textarea is="emby-textarea" id="FirebaseServiceAccountJson" rows="6" label="Firebase-Dienstkonto (JSON)" style="font-family:monospace"></textarea>
+            <div class="fieldDescription sf-err" id="FirebaseError"></div>
+          </div>
+          <div class="inputContainer">
+            <input is="emby-input" type="number" id="NewItemDelaySeconds" min="1" max="3600" label="Neue Medien erst melden, wenn die Bibliothek so lange ruhig ist (Sekunden)" />
+          </div>
+        </div>
+
+        <div class="sf-gtitle">Bilder vorberechnen</div>
+        <div class="sf-card sf-body">
+          <p class="sf-hint" style="margin-top:0">Legt die Bildgrößen, die die App anfragt, im Bildcache des Servers an: neue Medien sofort,
+            alle Medien nachts (geplante Aufgabe «StealthFin: Bilder vorberechnen», Standard 03:30). Nur fehlende oder geänderte Bilder werden berechnet.</p>
+          <div class="inputContainer">
+            <label class="checkboxContainer"><input is="emby-checkbox" type="checkbox" id="PrerenderEnabled" /><span>Bilder vorberechnen</span></label>
+          </div>
+          <div class="inputContainer">
+            <input is="emby-input" type="number" id="PrerenderParallelism" min="1" max="2" label="Medien gleichzeitig (1 oder 2)" />
+          </div>
+          <div class="inputContainer">
+            <input is="emby-input" type="number" id="PrerenderDelayMs" min="0" max="10000" label="Pause nach jedem berechneten Medium (Millisekunden)" />
+          </div>
+        </div>
+
+        <div class="sf-save"><button is="emby-button" type="submit" class="raised button-submit block"><span>Speichern</span></button></div>
+      </form>
+    </div>
+  </div>
+  <script type="text/javascript">
+    (function () {
+      var pluginId = '46863e4a-e2cb-4063-84ab-dc7afed43029';
+      var page = document.querySelector('#StealthFinConfigPage');
+
+      // ---- What the form offers, in the order and wording of the app --------
+      // A category is a page of the app's settings, a group a card on it.
+      // A field is [key, label, type, choices, alias, hint, unit]; type is
+      // bool | number | text | secret | choice (choices: [value, label]).
+      // A key "seerr.x" lives in the seerr block, the others at the top.
+      var CATS = [
+        {"title":"Wiedergabe & Steuerung","groups":[
+          {"title":"Qualität","hint":"«Automatisch» misst vor einem Stream die Verbindung zum Server und wählt eine Qualität, die hineinpasst. Während der Wiedergabe geht sie zurück, wenn der Stream stockt, und wieder hoch, sobald die Verbindung es erlaubt. Die Zeilen unter der Standardqualität legen fest, wie gemessen wird.","custom":"","fields":[
+            ["defaultBitrate", "Standardqualität", "choice", [["Auto", "Automatisch"], ["Max", "Maximal"], [8000000, "8 Mb/s"], [4000000, "4 Mb/s"], [2000000, "2 Mb/s"], [1000000, "1 Mb/s"], [500000, "500 Kb/s"], [250000, "250 Kb/s"]], null, "", ""],
+            ["autoBitrateAdapt", "Während der Wiedergabe anpassen", "bool", null, null, "", ""],
+            ["autoBitrateRatio", "Anteil der gemessenen Geschwindigkeit", "number", null, null, "0–1", ""],
+            ["autoBitrateTtlMinutes", "Messung gilt", "number", null, null, "Wie lange eine Messung der Verbindung benutzt wird, bis die nächste folgt.", "min"],
+            ["autoBitrateInNetworkMin", "Mindestqualität im Netzwerk des Servers", "number", null, null, "Das Wenigste, das ein Stream im Netzwerk des Servers bekommt, in Bit/s. 0: keine Untergrenze.", "bit/s"]
+          ]},
+          {"title":"Videoplayer","hint":"","custom":"","fields":[
+            ["videoPlayer", "Videoplayer", "choice", [[0, "MPV"], [1, "ExoPlayer"], [2, "System-Player"]], null, "", ""],
+            ["nativeVideoPlayerTV", "Nativer Player (experimentell) (Apple TV)", "bool", null, null, "Verwende den neuen, vollständig nativen Apple-TV-Player. Schalte ihn aus, um bei Wiedergabeproblemen zum bisherigen Player zurückzukehren.", ""],
+            ["nativeVideoPlayerAndroidTV", "Nativer Player (experimentell) (Android TV)", "bool", null, null, "Verwende den neuen, vollständig nativen Android-TV-Player mit derselben MPV- oder ExoPlayer-Engine wie oben ausgewählt. Schalte ihn aus, um bei Wiedergabeproblemen zum bisherigen Player zurückzukehren.", ""],
+            ["matchRefreshRate", "Bildwiederholrate anpassen", "bool", null, null, "Stellt den Fernseher auf eine Bildwiederholrate, die zur Bildrate des Videos passt, zum Beispiel 50 Hz für 25 fps. So laufen Bewegungen flüssig statt ruckelnd. Beim Wechsel wird der Bildschirm kurz dunkel. Nur auf Android TV.", ""]
+          ]},
+          {"title":"Mediensteuerung","hint":"","custom":"","fields":[
+            ["forwardSkipTime", "Vorspullänge", "number", null, null, "", "s"],
+            ["rewindSkipTime", "Rückspullänge", "number", null, null, "", "s"]
+          ]},
+          {"title":"Gestensteuerung","hint":"","custom":"","fields":[
+            ["enableHorizontalSwipeSkip", "Horizontal Wischen zum Überspringen", "bool", null, null, "Wische links/rechts, wenn Steuerelemente ausgeblendet sind um zu überspringen", ""],
+            ["enableLeftSideBrightnessSwipe", "Helligkeitsregler Links", "bool", null, null, "Links nach oben/unten wischen um Helligkeit anzupassen", ""],
+            ["enableRightSideVolumeSwipe", "Lautstärkeregler Rechts", "bool", null, null, "Rechts nach oben/unten wischen um Lautstärke anzupassen", ""],
+            ["enableHoldToSpeed", "Gedrückt halten für Geschwindigkeit", "bool", null, null, "Halte das Video gedrückt, um es bis zum Loslassen mit der unten eingestellten Geschwindigkeit abzuspielen", ""],
+            ["holdToSpeedRate", "Geschwindigkeit beim Halten", "number", null, null, "", ""],
+            ["enablePinchToZoom", "Zum Zoomen zwei Finger spreizen", "bool", null, null, "Finger auseinanderziehen, um den Bildschirm zu füllen, zusammenziehen zum Einpassen", ""],
+            ["enableDoubleTapToSeek", "Doppeltippen zum Spulen", "bool", null, null, "Tippe doppelt auf die linke oder rechte Seite des Videos, um zurück- oder vorzuspulen", ""],
+            ["hideVolumeSlider", "Lautstärkeregler ausblenden", "bool", null, null, "Lautstärkeregler im Videoplayer ausblenden", ""],
+            ["hideBrightnessSlider", "Helligkeitsregler ausblenden", "bool", null, null, "Helligkeitsregler im Videoplayer ausblenden", ""]
+          ]},
+          {"title":"Sonstiges","hint":"","custom":"","fields":[
+            ["defaultVideoOrientation", "Videoausrichtung", "choice", [[0, "Geräteausrichtung folgen"], [1, "Alle"], [2, "Hochformat"], [5, "Querformat"], [6, "Querformat links"], [7, "Querformat rechts"]], {"default": 0, "all": 1, "portrait": 2, "portraitup": 3, "portraitdown": 4, "landscape": 5, "landscapeleft": 6, "landscaperight": 7}, "", ""],
+            ["safeAreaInControlsEnabled", "Sicherer Bereich in den Steuerungen", "bool", null, null, "", ""],
+            ["defaultPlaybackSpeed", "Standard-Wiedergabegeschwindigkeit", "number", null, null, "", ""],
+            ["disableHapticFeedback", "Haptisches Feedback deaktivieren", "bool", null, null, "", ""],
+            ["showResumeDialog", "Fragen, ob fortgesetzt oder neu gestartet werden soll", "bool", null, null, "", ""],
+            ["resumeRewindSeconds", "Zurückspringen nach Pause", "number", null, null, "", "s"],
+            ["autoPlayNextEpisode", "Automatisch nächste Episode abspielen", "bool", null, null, "", ""],
+            ["stillWatchingPreset", "„Schaust du noch?“ fragen", "choice", [["disabled", "Deaktiviert"], ["short", "Kurz"], ["default", "Standard"], ["long", "Lang"], ["veryLong", "Sehr lang"]], null, "Prüft nach einer langen Sitzung vor der automatischen Wiedergabe der nächsten Episode, ob noch jemand zuschaut.", ""],
+            ["confirmBeforeStoppingPlayback", "Vor Beenden der Wiedergabe bestätigen", "bool", null, null, "", ""],
+            ["syncPlayIgnoreWait", "SyncPlay: Nicht auf dieses Gerät warten", "bool", null, null, "Gruppen, denen du beitrittst, starten und setzen fort, ohne auf dieses Gerät zu warten. Gilt bei jedem Beitritt; du kannst es im Player trotzdem ändern.", ""]
+          ]},
+          {"title":"Segmente überspringen","hint":"Überspringverhalten für Intros, Outros und andere Segmente konfigurieren","custom":"","fields":[
+            ["skipIntro", "Intro überspringen", "choice", [["none", "Keine"], ["ask", "Fragen zum Überspringen"], ["auto", "Überspringen"]], null, "Aktion, wenn das Intro-Segment erkannt wird", ""],
+            ["skipOutro", "Abspann überspringen", "choice", [["none", "Keine"], ["ask", "Fragen zum Überspringen"], ["auto", "Überspringen"]], null, "Aktion, wenn das Abspann-Segment erkannt wird", ""],
+            ["skipRecap", "Rückblick überspringen", "choice", [["none", "Keine"], ["ask", "Fragen zum Überspringen"], ["auto", "Überspringen"]], null, "Aktion, wenn das Rückblick-Segment erkannt wird", ""],
+            ["skipCommercial", "Werbung überspringen", "choice", [["none", "Keine"], ["ask", "Fragen zum Überspringen"], ["auto", "Überspringen"]], null, "Aktion, wenn das Werbe-Segment erkannt wird", ""],
+            ["skipPreview", "Vorschau überspringen", "choice", [["none", "Keine"], ["ask", "Fragen zum Überspringen"], ["auto", "Überspringen"]], null, "Aktion, wenn das Vorschau-Segment erkannt wird", ""]
+          ]},
+          {"title":"Puffer-Einstellungen","hint":"","custom":"","fields":[
+            ["mpvCacheEnabled", "Cache-Modus", "choice", [["auto", "Automatisch"], ["yes", "Aktiviert"], ["no", "Deaktiviert"]], null, "", ""],
+            ["mpvCacheSeconds", "Pufferdauer", "number", null, null, "", "s"],
+            ["mpvDemuxerMaxBytes", "Maximale Cache-Größe", "number", null, null, "", "MB"],
+            ["mpvDemuxerMaxBackBytes", "Maximaler Rückwärts-Cache", "number", null, null, "", "MB"]
+          ]},
+          {"title":"Videoausgabe","hint":"","custom":"","fields":[
+            ["mpvVoDriver", "VO-Treiber", "choice", [["gpu-next", "gpu-next (empfohlen)"], ["gpu", "gpu"]], null, "", ""]
+          ]}
+        ]},
+        {"title":"Audio & Untertitel","groups":[
+          {"title":"Ton","hint":"","custom":"","fields":[
+            ["defaultAudioLanguage", "Standard-Audiosprache", "culture", null, null, "", ""],
+            ["playDefaultAudioTrack", "Standard-Audiospur wiedergeben", "bool", null, null, "", ""],
+            ["rememberAudioSelections", "Audiospur aus dem vorherigen Element übernehmen", "bool", null, null, "", ""],
+            ["audioTranscodeMode", "Audio-Transcoding", "choice", [["auto", "Automatisch"], ["stereo", "Stereo erzwingen"], ["5.1", "5.1 erlauben"], ["passthrough", "Durchreichen (Passthrough)"]], null, "Legt fest, wie Surround-Audio (7.1, TrueHD, DTS-HD) behandelt wird", ""]
+          ]},
+          {"title":"Untertitel","hint":"","custom":"","fields":[
+            ["defaultSubtitleLanguage", "Standard-Untertitelsprache", "culture", null, null, "", ""],
+            ["subtitleMode", "Untertitel-Modus", "choice", [["Default", "Standard"], ["Smart", "Intelligent"], ["Always", "Immer"], ["OnlyForced", "Nur erzwungene"], ["None", "Keine"]], null, "", ""],
+            ["rememberSubtitleSelections", "Untertitel-Spur aus dem vorherigen Element übernehmen", "bool", null, null, "", ""],
+            ["subtitlesOnMute", "Untertitel bei Stummschaltung einschalten", "bool", null, null, "Untertitel automatisch einschalten, wenn der Ton ausgeschaltet ist, und sie wieder ausschalten, wenn er wieder eingeschaltet wird.", ""],
+            ["subtitlesOnMuteAllowRestart", "Bei Stummschaltung auch Untertitel wählen, die einen Neustart des Streams brauchen", "bool", null, null, "Aus (Standard): ein Tastendruck auf die Lautstärke unterbricht die Wiedergabe nie. Ein: auch eingebrannte oder bildbasierte Untertitel beim Transcodieren.", ""]
+          ]},
+          {"title":"Untertiteldarstellung","hint":"Untertitel-Schriftart, Farbe, Größe, Position und Hintergrund anpassen.","custom":"","fields":[
+            ["subtitleFont", "Untertitel-Schriftart", "text", null, null, "", ""],
+            ["subtitleColor", "Untertitelfarbe", "text", null, null, "#FFFFFF", ""],
+            ["subtitleSize", "Untertitel-Größe", "number", null, null, "", ""],
+            ["subtitleMarginY", "Vertikaler Abstand", "number", null, null, "", ""],
+            ["subtitleAlignX", "Horizontale Ausrichtung", "choice", [["left", "Links"], ["center", "Mittig"], ["right", "Rechts"]], null, "", ""],
+            ["subtitleAlignY", "Vertikale Ausrichtung", "choice", [["top", "Oben"], ["center", "Mittig"], ["bottom", "Unten"]], null, "", ""],
+            ["subtitleBackground", "Untertitel-Hintergrund", "bool", null, null, "Fügt einen halbtransparenten schwarzen Hintergrund hinter Untertiteln hinzu", ""],
+            ["subtitleBackgroundOpacity", "Hintergrundtransparenz", "number", null, null, "0–100", ""],
+            ["subtitleBackgroundPadding", "Hintergrund-Abstand", "number", null, null, "Abstand zwischen Text und Hintergrund.", ""]
+          ]},
+          {"title":"Sprachen in den Bibliotheksfiltern","hint":"In den Filtern «Audiosprachen» und «Untertitelsprachen» zeigt die App nur Sprachen, die in der Bibliothek vorkommen, mit ausgeschriebenem Namen. Hier legst du für Ton und Untertitel gemeinsam fest, welche zuerst stehen und welche fehlen. Der Wert ist in der App fest.","custom":"languages","fields":[
+          ]}
+        ]},
+        {"title":"Musik","groups":[
+          {"title":"Wiedergabe","hint":"Konfigurieren, wie Musik abgespielt wird.","custom":"","fields":[
+            ["preferLocalAudio", "Bevorzuge heruntergeladene Titel", "bool", null, null, "", ""],
+            ["musicNormalizationMode", "Lautstärkenormalisierung", "choice", [["off", "Aus"], ["track", "Spur"], ["album", "Album"]], null, "Spielt Titel mit angeglichener Lautheit ab.", ""]
+          ]},
+          {"title":"Zwischenspeichern","hint":"Kommende Titel aus der Warteschlange werden im Voraus gespeichert. Die ältesten werden entfernt, sobald das Größenlimit erreicht ist.","custom":"","fields":[
+            ["audioLookaheadEnabled", "Look-Ahead Caching aktivieren", "bool", null, null, "", ""],
+            ["audioLookaheadCount", "Titel vorher in den Cache laden", "number", null, null, "", ""],
+            ["audioMaxCacheSizeMB", "Maximale Cache-Größe", "number", null, null, "", "MB"]
+          ]}
+        ]},
+        {"title":"Aussehen","groups":[
+          {"title":"Aussehen","hint":"","custom":"","fields":[
+            ["showCustomMenuLinks", "Benutzerdefinierte Menülinks anzeigen", "bool", null, null, "Zeigt die benutzerdefinierten Links an, die dein Server-Administrator in der Web-Konfiguration hinterlegt hat.", ""],
+            ["showHomeTitles", "Titel unter den Bildern", "bool", null, null, "", ""],
+            ["hideWatchedInRecent", "Gesehenes bei «Kürzlich erschienen» ausblenden", "bool", null, null, "", ""],
+            ["showUpcomingOnHome", "Kommende Episoden auf der Startseite", "bool", null, null, "Fügt der Startseite eine Zeile mit den Episoden hinzu, die bald in deinen Serienbibliotheken ausgestrahlt werden.", ""],
+            ["useEpisodeImagesForNextUp", "Episodenbilder bei „Weiterschauen & Als Nächstes“", "bool", null, null, "Zeigt in den Zeilen „Als Nächstes“ und „Weiterschauen“ das Vorschaubild der jeweiligen Episode statt des Serienbilds.", ""],
+            ["showSeriesPosterOnEpisode", "Serienposter bei Episoden anzeigen", "bool", null, null, "", ""],
+            ["hideRemoteSessionButton", "Button für Remote-Sitzung ausblenden", "bool", null, null, "Blendet den Button für Remote-Sitzungen in der Kopfzeile der Startseite aus.", ""],
+            ["tvTypographyScale", "Anzeigegröße", "choice", [["small", "Klein"], ["default", "Standard"], ["large", "Groß"], ["extraLarge", "Sehr groß"]], null, "", ""],
+            ["tvThemeMusicEnabled", "Titelmusik", "bool", null, null, "", ""],
+            ["tvThemeMusicVolume", "Lautstärke Titelmusik", "number", null, null, "0–100", ""],
+            ["detailPreviewImageEnabled", "Vorschaubild auf der Detailseite", "bool", null, null, "Fernseher: zeigt das Vorschaubild oben rechts auf der Detailseite. Neu installiert: Vorgabe Aus.", ""],
+            ["showHomeBackdrop", "Dynamischer Startseiten-Hintergrund", "bool", null, null, "Auf dem Fernseher immer an, dort ohne Wirkung.", ""],
+            ["mergeNextUpAndContinueWatching", "„Weiterschauen“ und „Als Nächstes“ kombinieren", "bool", null, null, "Fasst beide zu einer Zeile zusammen. Auf dem Fernseher immer so, dort ohne Wirkung.", ""],
+            ["hiddenLibraries", "Ausgeblendete Bibliotheken", "libs", null, null, "Diese Bibliotheken zeigt die App dem Benutzer nicht.", ""],
+            ["libraryOptions", "Bibliotheksansicht", "libopts", null, null, "Wie die Bibliotheksseiten aussehen.", ""],
+            ["showDownloadLiveActivity", "Live-Aktivität bei Downloads", "bool", null, null, "Nur iOS: zeigt den Download-Fortschritt auf dem Sperrbildschirm und in der Dynamic Island an.", ""]
+          ]},
+          {"title":"Vom Server von der Startseite ausgeschlossen","hint":"Titel dieser Bibliotheken erscheinen auf keinem Gerät in «Weiterschauen», «Als Nächstes» und den «Zuletzt hinzugefügt»- und «Kürzlich erschienen»-Reihen (z. B. eine Musikvideo-Bibliothek, die als Serien-Bibliothek geführt ist). In der Bibliothek selbst und in der Suche bleiben sie sichtbar. Der Wert ist in der App fest.","custom":"libraries","fields":[
+          ]},
+          {"title":"Startseite","hint":"Reihen der Startseite in der App. Ist «Eingebaute Startseite verwenden» an, baut die App ihre eigene Startseite und diese Liste gilt nicht. Sonst besteht die Startseite auf jedem Gerät aus genau diesen Reihen, von oben nach unten. «Weiterschauen» und «Als Nächstes» zusammen ergeben die kombinierte Reihe der App. Die Bibliotheken, die oben von der Startseite ausgeschlossen sind, gelten auch hier. Der Wert ist in der App fest.","custom":"homerows","fields":[
+          ]},
+          {"title":"In StealthFin ohne Wirkung","hint":"Diese Schlüssel kennt die App von Streamyfin her; StealthFin hat dafür keine Funktion. Sie bleiben, damit eine übernommene Einstellung nicht verloren geht.","custom":"","fields":[
+            ["showHeroCarousel", "Hero-Karussell", "bool", null, null, "Gibt es in StealthFin nicht.", ""],
+            ["hiddenHomeHeroSections", "Im Karussell ausgeblendete Bereiche", "list", null, null, "Kommagetrennt. Gibt es in StealthFin nicht.", ""],
+            ["hiddenHomeHeroMediaTypes", "Im Karussell ausgeblendete Medientypen", "list", null, null, "Kommagetrennt. Gibt es in StealthFin nicht.", ""],
+            ["enableH265ForChromecast", "H.265 für Chromecast", "bool", null, null, "Gibt es in StealthFin nicht.", ""],
+            ["autoLoginJellyseerr", "Seerr: automatisch anmelden (alter Name)", "bool", null, null, "Alter Name von «Seerr › Automatisch anmelden»; gilt nur, wenn dort nichts steht.", ""]
+          ]}
+        ]},
+        {"title":"Erweiterungen","groups":[
+          {"title":"Seerr","hint":"","custom":"","fields":[
+            ["seerr.serverUrl", "Server-URL", "text", null, null, "Beispiel: http(s)://your-host.url\n(Port hinzufügen, falls erforderlich)", ""],
+            ["seerr.autoLogin", "Automatisch anmelden", "bool", null, null, "Beim Start automatisch bei Seerr anmelden. Auf einem Server mit Quick Connect ist dafür kein Passwort nötig; andernfalls wird das Jellyfin-Passwort im sicheren Speicher des Geräts abgelegt und beim Abmelden entfernt.", ""],
+            ["seerr.apiKey", "API-Schlüssel (nur für Administratoren)", "secret", null, null, "Alternative zum Passwort: Ein Seerr-Admin-API-Schlüssel verbindet Sie direkt als Ihr Jellyfin-Benutzer. Erfordert einen aktuellen Seerr-Server.", ""]
+          ]},
+          {"title":"Suche","hint":"","custom":"","fields":[
+            ["searchEngine", "Suchmaschine", "choice", [["Jellyfin", "Jellyfin"], ["Marlin", "Marlin"], ["Streamystats", "Streamystats"]], null, "", ""]
+          ]},
+          {"title":"Marlin Search","hint":"","custom":"","fields":[
+            ["marlinServerUrl", "URL", "text", null, null, "URL für den Marlin Server eingeben. Die URL sollte http oder https enthalten und optional den Port.", ""]
+          ]},
+          {"title":"Streamystats","hint":"","custom":"","fields":[
+            ["streamyStatsServerUrl", "URL", "text", null, null, "URL für den Streamystats-Server eingeben.", ""],
+            ["streamyStatsMovieRecommendations", "Filmempfehlungen", "bool", null, null, "", ""],
+            ["streamyStatsSeriesRecommendations", "Serienempfehlungen", "bool", null, null, "", ""],
+            ["streamyStatsPromotedWatchlists", "Empfohlene Merklisten", "bool", null, null, "", ""],
+            ["hideWatchlistsTab", "Merklisten-Tab ausblenden", "bool", null, null, "", ""]
+          ]},
+          {"title":"KefinTweaks","hint":"","custom":"","fields":[
+            ["useKefinTweaks", "KefinTweaks nutzen", "bool", null, null, "", ""],
+            ["usePopularPlugin", "Plugin «Beliebt» nutzen", "bool", null, null, "", ""]
+          ]},
+          {"title":"Erweiterungen","hint":"","custom":"","fields":[
+            ["wikidataAwardsEnabled", "Auszeichnungen von Wikidata", "bool", null, null, "Zeigt Oscars und Auszeichnungen auf Film- und Serienseiten an. Dieses Gerät fragt Wikidata direkt ab, nicht deinen Jellyfin-Server.", ""],
+            ["openSubtitlesEnabled", "OpenSubtitles durchsuchen", "bool", null, null, "Erlaubt diesem Gerät, OpenSubtitles direkt zu durchsuchen, wenn dein Jellyfin-Server keinen Untertitel-Anbieter hat. Wenn du das ausschaltest, bleibt die Untertitelsuche auf deinem Server und ein gespeicherter API-Schlüssel bleibt unangetastet.", ""],
+            ["openSubtitlesApiKey", "OpenSubtitles API-Schlüssel (nur für Administratoren)", "secret", null, null, "", ""],
+            ["sentryEnabled", "Absturzberichte", "bool", null, null, "Senden Sie anonyme Absturz- und Fehlerberichte per Sentry an die StealthFin-Entwickler. Berichte enthalten keine Accountdaten; Serveradressen und Token werden entfernt, bevor irgendetwas gesendet wird.", ""]
+          ]}
+        ]},
+        {"title":"Sicherheit","groups":[
+          {"title":"Sicherheit","hint":"","custom":"","fields":[
+            ["inactivityTimeout", "Inaktivitäts-Timeout (TV)", "choice", [[0, "Deaktiviert"], [60000, "1 Minute"], [300000, "5 Minuten"], [900000, "15 Minuten"], [1800000, "30 Minuten"], [3600000, "1 Stunde"], [14400000, "4 Stunden"], [86400000, "24 Stunden"]], {"disabled": 0, "oneminute": 60000, "fiveminutes": 300000, "fifteenminutes": 900000, "thirtyminutes": 1800000, "onehour": 3600000, "fourhours": 14400000, "twentyfourhours": 86400000}, "", ""]
+          ]}
+        ]}
+      ];
+
+      var FIELDS = [];
+      CATS.forEach(function (c) { c.groups.forEach(function (g) { g.fields.forEach(function (f) { FIELDS.push(f); }); }); });
+      var KNOWN = {};
+      FIELDS.forEach(function (f) { KNOWN[f[0]] = true; });
+
+      function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+      function idOf(key) { return 'sf_' + key.replace(/\W/g, '_'); }
+
+      var LIBOPTS = [
+        ['display', 'Anzeige', [['row', 'Reihe'], ['list', 'Liste']]],
+        ['cardStyle', 'Kartenstil', [['compact', 'Kompakt'], ['detailed', 'Ausführlich']]],
+        ['imageStyle', 'Bildstil', [['poster', 'Poster'], ['cover', 'Titelbild']]],
+        ['showTitles', 'Titel anzeigen', [['true', 'Ja'], ['false', 'Nein']]],
+        ['showStats', 'Statistiken anzeigen', [['true', 'Ja'], ['false', 'Nein']]]
+      ];
+      var libsState = {};
+      var cultureStore = {};
+      var libInfos = [];
+      var cultures = [];
+
+      function valueInput(f) {
+        var id = idOf(f[0]) + '_v';
+        if (f[2] === 'bool') return '<select class="sf-v" id="' + id + '"><option value="true">Ein</option><option value="false">Aus</option></select>';
+        if (f[2] === 'choice') return '<select class="sf-v" id="' + id + '">' + f[3].map(function (c) { return '<option value="' + esc(c[0]) + '">' + esc(c[1]) + '</option>'; }).join('') + '</select>';
+        if (f[2] === 'culture') return '<select class="sf-v" id="' + id + '"></select>';
+        if (f[2] === 'libs') return '<div class="sf-v sf-multi" id="' + id + '"></div>';
+        if (f[2] === 'libopts') {
+          return '<div class="sf-v sf-multi" id="' + id + '">' + LIBOPTS.map(function (o) {
+            return '<label>' + esc(o[1]) + '</label><select data-sub="' + o[0] + '">' + o[2].map(function (c) { return '<option value="' + c[0] + '">' + esc(c[1]) + '</option>'; }).join('') + '</select>';
+          }).join('') + '</div>';
+        }
+        var type = f[2] === 'number' ? 'number" step="any' : (f[2] === 'secret' ? 'password' : 'text');
+        var input = '<input class="sf-in sf-v" type="' + type + '" id="' + id + '" autocomplete="off" />';
+        return f[6] ? '<div class="sf-unit">' + input + '<span>' + esc(f[6]) + '</span></div>' : input;
+      }
+
+      function cultureOptions(f) {
+        var sel = page.querySelector('#' + idOf(f[0]) + '_v');
+        if (!sel) return;
+        var keep = sel.value;
+        var list = (cultures || []).filter(function (c) { return c.ThreeLetterISOLanguageName; }).sort(function (a, b) { return String(a.DisplayName).localeCompare(String(b.DisplayName)); });
+        sel.innerHTML = list.map(function (c) { return '<option value="' + esc(c.ThreeLetterISOLanguageName) + '">' + esc(c.DisplayName || c.ThreeLetterISOLanguageName) + '</option>'; }).join('');
+        var want = keep || (cultureStore[f[0]] && cultureStore[f[0]].ThreeLetterISOLanguageName) || '';
+        if (want && !list.some(function (c) { return c.ThreeLetterISOLanguageName === want; })) {
+          var o = document.createElement('option'); o.value = want; o.textContent = want + ' (unbekannt)'; sel.appendChild(o);
+        }
+        if (want) sel.value = want;
+      }
+      function renderLibField(f) {
+        var box = page.querySelector('#' + idOf(f[0]) + '_v');
+        if (!box) return;
+        var ids = libsState[f[0]] || [];
+        var infos = (libInfos || []).slice();
+        ids.forEach(function (id) { if (!infos.some(function (l) { return l.id === id; })) infos.push({ id: id, name: id + ' (unbekannt)' }); });
+        var off = page.querySelector('#' + idOf(f[0]) + '_m').value === 'app';
+        box.innerHTML = infos.length ? infos.map(function (l) {
+          return '<label><input type="checkbox" data-id="' + esc(l.id) + '"' + (ids.indexOf(l.id) >= 0 ? ' checked' : '') + (off ? ' disabled' : '') + ' /> ' + esc(l.name) + '</label>';
+        }).join('') : '<span class="sf-hint">Keine Bibliotheken gefunden.</span>';
+      }
+      function renderLibFields() { FIELDS.forEach(function (f) { if (f[2] === 'libs') renderLibField(f); }); }
+      function renderCultureFields() { FIELDS.forEach(function (f) { if (f[2] === 'culture') cultureOptions(f); }); }
+
+      // Sets / reads the value cell of a field, by its type.
+      function setVal(f, v) {
+        var el = page.querySelector('#' + idOf(f[0]) + '_v');
+        if (f[2] === 'libs') { libsState[f[0]] = Array.isArray(v) ? v.slice() : []; renderLibField(f); return; }
+        if (f[2] === 'libopts') {
+          var o = v && typeof v === 'object' ? v : {};
+          Array.prototype.forEach.call(el.querySelectorAll('select[data-sub]'), function (s) {
+            var x = o[s.getAttribute('data-sub')];
+            if (x !== undefined && x !== null) s.value = String(x);
+          });
+          return;
+        }
+        if (f[2] === 'culture') {
+          cultureStore[f[0]] = v && typeof v === 'object' ? v : null;
+          var code = v && typeof v === 'object' ? v.ThreeLetterISOLanguageName : String(v || '');
+          cultureStore[f[0]] = v && typeof v === 'object' ? v : { ThreeLetterISOLanguageName: code, Name: code, DisplayName: code, TwoLetterISOLanguageName: '' };
+          if (code && !Array.prototype.some.call(el.options, function (op) { return op.value === code; })) {
+            var op = document.createElement('option'); op.value = code; op.textContent = (v && v.DisplayName ? v.DisplayName : code); el.appendChild(op);
+          }
+          if (code) el.value = code;
+          return;
+        }
+        if (f[2] === 'list') { el.value = Array.isArray(v) ? v.join(', ') : String(v); return; }
+        el.value = f[2] === 'bool' ? (v ? 'true' : 'false') : String(v);
+      }
+      function resetVal(f) {
+        var el = page.querySelector('#' + idOf(f[0]) + '_v');
+        if (f[2] === 'libs') { libsState[f[0]] = []; renderLibField(f); }
+        else if (f[2] === 'culture') { cultureStore[f[0]] = null; }
+        else if (el.tagName === 'INPUT') el.value = '';
+      }
+      // The value of a field as the app stores it; { problem } when it cannot be read.
+      function getVal(f) {
+        var el = page.querySelector('#' + idOf(f[0]) + '_v');
+        if (f[2] === 'libs') {
+          return { value: Array.prototype.map.call(el.querySelectorAll('input:checked'), function (c) { return c.getAttribute('data-id'); }) };
+        }
+        if (f[2] === 'libopts') {
+          var o = {};
+          Array.prototype.forEach.call(el.querySelectorAll('select[data-sub]'), function (s) {
+            var k = s.getAttribute('data-sub');
+            o[k] = k === 'showTitles' || k === 'showStats' ? s.value === 'true' : s.value;
+          });
+          return { value: o };
+        }
+        if (f[2] === 'culture') {
+          var code = el.value;
+          if (!code) return { problem: '„' + f[1] + '“ ist leer: dann „App-Standard“ wählen.' };
+          var hit = (cultures || []).filter(function (c) { return c.ThreeLetterISOLanguageName === code; })[0] ||
+            (cultureStore[f[0]] && cultureStore[f[0]].ThreeLetterISOLanguageName === code ? cultureStore[f[0]] : null) ||
+            { Name: code, DisplayName: code, TwoLetterISOLanguageName: '', ThreeLetterISOLanguageName: code, ThreeLetterISOLanguageNames: [code] };
+          return { value: hit };
+        }
+        var raw = el.value;
+        if (f[2] === 'bool') return { value: raw === 'true' };
+        if (f[2] === 'number') {
+          var n = Number(raw);
+          if (raw.trim() === '' || !isFinite(n)) return { problem: '„' + f[1] + '“ braucht eine Zahl.' };
+          return { value: n };
+        }
+        if (f[2] === 'choice') {
+          var c = f[3].filter(function (x) { return String(x[0]) === raw; })[0];
+          return { value: c ? c[0] : raw };
+        }
+        if (f[2] === 'list') {
+          return { value: raw.split(/[,;]+/).map(function (s) { return s.trim(); }).filter(Boolean) };
+        }
+        var t = raw.trim();
+        if (!t) return { problem: '„' + f[1] + '“ ist leer: dann „App-Standard“ wählen.' };
+        return { value: t };
+      }
+
+      function customGroup(kind) {
+        if (kind === 'libraries') return '<div class="sf-card sf-body"><div id="SfExcludedLibs" class="sf-libs"></div></div>';
+        if (kind === 'languages') {
+          return '<div class="sf-card sf-body">' +
+            '<label class="sf-lbl" for="SfLangFavorites">Zuerst anzeigen (Favoriten)</label>' +
+            '<input class="sf-in" id="SfLangFavorites" placeholder="z. B. ger, eng" autocomplete="off" />' +
+            '<div class="sf-pre" id="SfLangFavoritesNames"></div>' +
+            '<label class="sf-lbl" for="SfLangHidden">Nicht anzeigen (ausgeblendet)</label>' +
+            '<input class="sf-in" id="SfLangHidden" placeholder="z. B. und, qaa" autocomplete="off" />' +
+            '<div class="sf-pre" id="SfLangHiddenNames"></div>' +
+            '<div class="sf-hint">Sprachcodes (ger, deu, de und eng, en … sind dieselbe Sprache), durch Komma getrennt. Favoriten stehen oben in dieser Reihenfolge, der Rest alphabetisch.</div>' +
+            '</div>';
+        }
+        if (kind === 'homerows') {
+          return '<div class="sf-card">' +
+            '<div class="sf-row"><div><div class="sf-label">Eingebaute Startseite verwenden</div>' +
+            '<div class="sf-hint">Ja: die App baut ihre eigene Startseite, die Liste unten wird nicht gesendet. Nein (Standard): nur die Reihen unten; neu installiert sind es Weiterschauen, Als Nächstes, Kürzlich erschienen, Neueste je Filme- und Serien-Bibliothek und Bibliotheken.</div></div>' +
+            '<div><select id="SfHomeBuiltIn"><option value="true">Ja</option><option value="false">Nein</option></select></div><div></div></div>' +
+            '<div id="SfHomeRows"></div>' +
+            '<div class="sf-hactions"><button type="button" class="sf-hbtn" id="SfHomeAdd">Reihe hinzufügen</button>' +
+            '<button type="button" class="sf-hbtn" id="SfHomeTemplate">Eingebaute Reihen als Vorlage übernehmen</button></div>' +
+            '<div class="sf-ghint" style="margin:0 1em .8em">Die Vorlage setzt die Liste auf diese Standardreihen zurück. Bei «Neueste hinzugefügt» für Serien-Bibliotheken wird der Typ «Serien» nie gesendet (Jellyfin liefert dort Staffeln und Folgen, die Reihe bliebe leer). «Je Bibliothek eine Reihe» sucht die Bibliotheken beim Abruf nach Typ, es braucht keine feste Kennung.</div>' +
+            '</div>';
+        }
+        return '';
+      }
+
+      function render() {
+        page.querySelector('#SfGroups').innerHTML = CATS.map(function (c) {
+          return '<h3 class="sf-cat">' + esc(c.title) + '</h3>' + c.groups.map(function (g) {
+            var rows = g.fields.length ? '<div class="sf-card">' + g.fields.map(function (f) {
+              var id = idOf(f[0]);
+              return '<div class="sf-row"><div><div class="sf-label" title="' + esc(f[0]) + '">' + esc(f[1]) + '</div>' +
+                (f[5] ? '<div class="sf-hint">' + esc(f[5]) + '</div>' : '') + '</div>' +
+                '<div><select id="' + id + '_m" data-key="' + esc(f[0]) + '">' +
+                '<option value="app">App-Standard</option><option value="default">Vorgabe</option><option value="locked">Fest</option>' +
+                '</select></div><div>' + valueInput(f) + '</div></div>';
+            }).join('') + '</div>' : '';
+            return '<div class="sf-gtitle">' + esc(g.title) + '</div>' + rows + customGroup(g.custom) +
+              (g.hint ? '<div class="sf-ghint">' + esc(g.hint) + '</div>' : '');
+          }).join('');
+        }).join('');
+        FIELDS.forEach(function (f) {
+          page.querySelector('#' + idOf(f[0]) + '_m').addEventListener('change', function () { syncDisabled(f); });
+        });
+        ['SfLangFavorites', 'SfLangHidden'].forEach(function (id) {
+          page.querySelector('#' + id).addEventListener('input', showLangNames);
+        });
+      }
+
+      function syncDisabled(f) {
+        var off = page.querySelector('#' + idOf(f[0]) + '_m').value === 'app';
+        var el = page.querySelector('#' + idOf(f[0]) + '_v');
+        el.disabled = off;
+        Array.prototype.forEach.call(el.querySelectorAll('input,select'), function (x) { x.disabled = off; });
+      }
+
+      function getEntry(settings, key) {
+        if (key.indexOf('seerr.') === 0) {
+          var block = settings.seerr;
+          return block && typeof block === 'object' ? block[key.slice(6)] : undefined;
+        }
+        return settings[key];
+      }
+
+      function fill(settings) {
+        FIELDS.forEach(function (f) {
+          var entry = getEntry(settings, f[0]);
+          var mode = page.querySelector('#' + idOf(f[0]) + '_m');
+          var input = page.querySelector('#' + idOf(f[0]) + '_v');
+          var has = entry && typeof entry === 'object' && 'value' in entry && entry.value !== null && entry.value !== undefined;
+          mode.value = has ? (entry.locked ? 'locked' : 'default') : 'app';
+          if (has) {
+            var v = entry.value;
+            if (f[2] === 'choice') {
+              // Names the Streamyfin plugin stored for a number ("Disabled").
+              var alias = f[4] && typeof v === 'string' ? f[4][v.replace(/[\s_-]/g, '').toLowerCase()] : undefined;
+              if (alias !== undefined) v = alias;
+              // A value the list does not know stays, shown as it is.
+              if (!f[3].some(function (c) { return String(c[0]) === String(v); })) {
+                var known = input.querySelector('option[data-unknown]');
+                if (!known) { known = document.createElement('option'); known.setAttribute('data-unknown', ''); input.appendChild(known); }
+                known.value = String(v); known.textContent = String(v) + ' (unbekannt)';
+              }
+            }
+            setVal(f, v);
+          } else {
+            resetVal(f);
+          }
+          syncDisabled(f);
+        });
+        // Everything the form does not show stays, as JSON: keys it does not
+        // know, and known keys stored in a shape it cannot read (not
+        // { locked, value }), which saving would otherwise drop. The lists the
+        // plugin serves itself (libraries, languages) are set above, not here.
+        var own = { homeExcludedLibraries: true, languageFavorites: true, languageHidden: true };
+        var shown = function (entry) {
+          return entry && typeof entry === 'object' && !Array.isArray(entry) && 'value' in entry && entry.value !== null && entry.value !== undefined;
+        };
+        var extra = {};
+        Object.keys(settings).forEach(function (k) {
+          if (k === 'home') return; // the rows are set in the group «Startseite»
+          if (k === 'seerr') {
+            var block = settings.seerr;
+            if (block && typeof block === 'object') {
+              Object.keys(block).forEach(function (s) {
+                if (!KNOWN['seerr.' + s] || !shown(block[s])) { extra.seerr = extra.seerr || {}; extra.seerr[s] = block[s]; }
+              });
+            }
+          } else if (!KNOWN[k] || !shown(settings[k])) {
+            extra[k] = settings[k];
+          }
+        });
+        page.querySelector('#SfExtraJson').value = Object.keys(extra).length ? JSON.stringify(extra, null, 2) : '';
+      }
+
+      // Reads the form back; null with a message when a value cannot be read.
+      function collect(extra) {
+        var out = JSON.parse(JSON.stringify(extra));
+        var problem = null;
+        FIELDS.forEach(function (f) {
+          var mode = page.querySelector('#' + idOf(f[0]) + '_m').value;
+          if (mode === 'app') return;
+          var got = getVal(f);
+          if (got.problem) { problem = problem || got.problem; return; }
+          var entry = { locked: mode === 'locked', value: got.value };
+          // The form's choice wins over the same key left in the JSON box.
+          if (f[0].indexOf('seerr.') === 0) {
+            if (!out.seerr || typeof out.seerr !== 'object') out.seerr = {};
+            out.seerr[f[0].slice(6)] = entry;
+          } else {
+            out[f[0]] = entry;
+          }
+        });
+        return problem ? { problem: problem } : { settings: out };
+      }
+
+      render();
+
+      // ---- Libraries kept off the home ------------------------------------
+      var libraryNames = [];
+      var excluded = [];
+      function renderLibs() {
+        var box = page.querySelector('#SfExcludedLibs');
+        var lower = excluded.map(function (n) { return n.toLowerCase(); });
+        var all = libraryNames.slice();
+        excluded.forEach(function (n) {
+          if (!all.some(function (a) { return a.toLowerCase() === n.toLowerCase(); })) all.push(n);
+        });
+        box.innerHTML = all.length ? all.map(function (n) {
+          var known = libraryNames.some(function (a) { return a.toLowerCase() === n.toLowerCase(); });
+          return '<label><input type="checkbox" class="sf-lib" data-name="' + esc(n) + '"' +
+            (lower.indexOf(n.toLowerCase()) >= 0 ? ' checked' : '') + ' /> ' + esc(n) + (known ? '' : ' (nicht gefunden)') + '</label>';
+        }).join('') : '<p class="sf-hint">Keine Bibliotheken gefunden.</p>';
+      }
+      function readLibs() {
+        return Array.prototype.map.call(page.querySelectorAll('input.sf-lib:checked'), function (c) { return c.getAttribute('data-name'); });
+      }
+
+
+      // ---- Home rows --------------------------------------------------------
+      var homeRows = [];
+      var KINDS = [['items', 'Bibliotheksabfrage'], ['nextUp', 'Als Nächstes (Nächste Folgen)'], ['latest', 'Neueste hinzugefügt'], ['libraries', 'Bibliotheken (Kacheln)']];
+      var SORTS = [['', 'Standard'], ['DateCreated', 'Hinzugefügt'], ['PremiereDate', 'Erschienen'], ['SortName', 'Name'], ['DatePlayed', 'Zuletzt gesehen'], ['CommunityRating', 'Bewertung'], ['Random', 'Zufällig']];
+      var ORDERS = [['Descending', 'Absteigend'], ['Ascending', 'Aufsteigend']];
+      var FILTERS = [['', 'Keiner'], ['IsResumable', 'Angefangen (Weiterschauen)'], ['IsUnplayed', 'Ungesehen'], ['IsFavorite', 'Favoriten']];
+      var TYPES = [['', 'Alle'], ['Movie', 'Filme'], ['Series', 'Serien'], ['Episode', 'Folgen'], ['Movie,Episode', 'Filme und Folgen'], ['Movie,Series', 'Filme und Serien'], ['BoxSet', 'Sammlungen'], ['Audio', 'Musik'], ['MusicAlbum', 'Alben']];
+      var ORIENTS = [['vertical', 'Hochformat (Poster)'], ['horizontal', 'Querformat']];
+
+      function opts(list, cur, extra) {
+        var has = list.some(function (o) { return o[0] === cur; });
+        return list.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === cur ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') +
+          (has || cur === undefined ? '' : '<option value="' + esc(cur) + '" selected>' + esc(extra ? extra(cur) : cur) + '</option>');
+      }
+      function libOpts(cur) {
+        var list = [['', 'Alle Bibliotheken'], ['type:movies', 'Je Filme-Bibliothek eine Reihe'], ['type:tvshows', 'Je Serien-Bibliothek eine Reihe']].concat(libInfos.map(function (l) { return [l.id, l.name]; }));
+        return opts(list, cur, function (c) { return c + ' (nicht gefunden)'; });
+      }
+      function renderHome() {
+        var box = page.querySelector('#SfHomeRows');
+        if (!box) return;
+        box.innerHTML = homeRows.length ? homeRows.map(function (r, i) {
+          var isItems = r.Kind === 'items', isLatest = r.Kind === 'latest', isLib = r.Kind === 'libraries';
+          function f(label, key, html) { return '<div><label>' + label + '</label>' + html + '</div>'; }
+          function sel(key, list, cur, extra) { return '<select data-hr="' + i + '" data-k="' + key + '">' + opts(list, cur, extra) + '</select>'; }
+          return '<div class="sf-hrow"><div class="sf-hbar"><b>' + (i + 1) + '. ' + esc(r.Title || '(ohne Titel)') + '</b>' +
+            '<button type="button" class="sf-hbtn" data-act="up" data-hr="' + i + '"' + (i === 0 ? ' disabled' : '') + '>Hoch</button>' +
+            '<button type="button" class="sf-hbtn" data-act="down" data-hr="' + i + '"' + (i === homeRows.length - 1 ? ' disabled' : '') + '>Runter</button>' +
+            '<button type="button" class="sf-hbtn" data-act="del" data-hr="' + i + '">Löschen</button></div>' +
+            '<div class="sf-hgrid">' +
+            f('Titel (bei «Je Bibliothek»: {library} = Name)', 'Title', '<input class="sf-in" data-hr="' + i + '" data-k="Title" value="' + esc(r.Title || '') + '" autocomplete="off" />') +
+            f('Art', 'Kind', sel('Kind', KINDS, r.Kind)) +
+            (isItems || isLatest ? f('Bibliothek', 'LibraryId', '<select data-hr="' + i + '" data-k="LibraryId">' + libOpts(r.LibraryType ? 'type:' + r.LibraryType : (r.LibraryId || '')) + '</select>') : '') +
+            (isItems ? f('Nur erschienene', 'ReleasedOnly', sel('ReleasedOnly', [['false', 'Nein'], ['true', 'Ja']], r.ReleasedOnly ? 'true' : 'false')) : '') +
+            (isItems || isLatest ? f('Typen', 'ItemTypes', sel('ItemTypes', TYPES, (r.ItemTypes || []).join(','))) : '') +
+            (isItems ? f('Sortierung', 'SortBy', sel('SortBy', SORTS, r.SortBy || '')) : '') +
+            (isItems ? f('Reihenfolge', 'SortOrder', sel('SortOrder', ORDERS, r.SortOrder || 'Descending')) : '') +
+            (isItems ? f('Filter', 'Filter', sel('Filter', FILTERS, r.Filter || '')) : '') +
+            (isLib ? '' : f('Höchstens (0 = App-Standard)', 'Limit', '<input class="sf-in" type="number" min="0" data-hr="' + i + '" data-k="Limit" value="' + (r.Limit || 0) + '" />')) +
+            f('Darstellung', 'Orientation', sel('Orientation', ORIENTS, r.Orientation || 'vertical')) +
+            '</div></div>';
+        }).join('') : '<p class="sf-hint" style="padding:.8em 1em">Keine Reihen. «Reihe hinzufügen» oder die Vorlage verwenden.</p>';
+      }
+      function homeEvent(e) {
+        var t = e.target;
+        var i = t.getAttribute && t.getAttribute('data-hr');
+        if (i === null || i === undefined) return;
+        i = parseInt(i, 10);
+        var act = t.getAttribute('data-act');
+        if (e.type === 'click') {
+          if (!act) return;
+          if (act === 'del') homeRows.splice(i, 1);
+          else if (act === 'up' && i > 0) { var a = homeRows[i]; homeRows[i] = homeRows[i - 1]; homeRows[i - 1] = a; }
+          else if (act === 'down' && i < homeRows.length - 1) { var b = homeRows[i]; homeRows[i] = homeRows[i + 1]; homeRows[i + 1] = b; }
+          renderHome();
+          return;
+        }
+        var k = t.getAttribute('data-k');
+        if (!k) return;
+        var row = homeRows[i];
+        if (k === 'ItemTypes') row.ItemTypes = t.value ? t.value.split(',') : [];
+        else if (k === 'Limit') row.Limit = Math.max(0, parseInt(t.value, 10) || 0);
+        else if (k === 'ReleasedOnly') row.ReleasedOnly = t.value === 'true';
+        else if (k === 'LibraryId') {
+          if (t.value.indexOf('type:') === 0) { row.LibraryType = t.value.slice(5); row.LibraryId = ''; } else { row.LibraryType = ''; row.LibraryId = t.value; }
+        } else row[k] = t.value;
+        // Title types without a redraw (the focus stays); a choice redraws, the fields depend on the kind.
+        if (k === 'Kind' || (e.type === 'change' && k !== 'Title' && k !== 'Limit')) { if (k === 'Kind') renderHome(); }
+        else if (k === 'Title') { var h = t.closest('.sf-hrow').querySelector('.sf-hbar b'); h.textContent = (i + 1) + '. ' + (t.value || '(ohne Titel)'); }
+      }
+      function newRow() {
+        return { Title: '', Kind: 'items', LibraryId: '', ItemTypes: [], SortBy: 'DateCreated', SortOrder: 'Descending', Filter: '', Limit: 0, Orientation: 'vertical' };
+      }
+      function templateRows() {
+        function r(o) { return Object.assign({ Title: '', Kind: 'items', LibraryId: '', LibraryType: '', ReleasedOnly: false, ItemTypes: [], SortBy: '', SortOrder: 'Descending', Filter: '', Limit: 0, Orientation: 'vertical' }, o); }
+        return [
+          r({ Title: 'Weiterschauen', ItemTypes: ['Movie', 'Episode'], SortBy: 'DatePlayed', Filter: 'IsResumable', Orientation: 'horizontal' }),
+          r({ Title: 'Als Nächstes', Kind: 'nextUp', Orientation: 'horizontal' }),
+          r({ Title: 'Kürzlich erschienen in {library}', LibraryType: 'movies', ItemTypes: ['Movie'], SortBy: 'PremiereDate', ReleasedOnly: true }),
+          r({ Title: 'Kürzlich erschienen in {library}', LibraryType: 'tvshows', ItemTypes: ['Series'], SortBy: 'PremiereDate', ReleasedOnly: true }),
+          r({ Title: 'Neueste in {library}', Kind: 'latest', LibraryType: 'movies', ItemTypes: ['Movie'] }),
+          r({ Title: 'Neueste in {library}', Kind: 'latest', LibraryType: 'tvshows' }),
+          r({ Title: 'Bibliotheken', Kind: 'libraries', Orientation: 'horizontal' })
+        ];
+      }
+      function readHomeRows() {
+        return homeRows.map(function (r) {
+          return { Title: (r.Title || '').trim(), Kind: r.Kind || 'items', LibraryId: r.LibraryType ? '' : (r.LibraryId || ''), LibraryType: r.LibraryType || '', ReleasedOnly: !!r.ReleasedOnly, ItemTypes: r.ItemTypes || [], SortBy: r.SortBy || '', SortOrder: r.SortOrder || 'Descending', Filter: r.Filter || '', Limit: r.Limit || 0, Orientation: r.Orientation || 'vertical' };
+        });
+      }
+      (function () {
+        var rowsBox = page.querySelector('#SfHomeRows');
+        rowsBox.addEventListener('click', homeEvent);
+        rowsBox.addEventListener('change', homeEvent);
+        rowsBox.addEventListener('input', homeEvent);
+        page.querySelector('#SfHomeAdd').addEventListener('click', function () { homeRows.push(newRow()); renderHome(); });
+        page.querySelector('#SfHomeTemplate').addEventListener('click', function () {
+          if (homeRows.length && !window.confirm('Die Liste der Reihen wird durch die Vorlage ersetzt. Fortfahren?')) return;
+          homeRows = templateRows();
+          renderHome();
+        });
+      })();
+
+      // ---- Languages the library filters list first / leave out -------------
+      function codes(text) {
+        return String(text || '').split(/[,;\s]+/).map(function (c) { return c.trim().toLowerCase(); }).filter(function (c, i, a) { return c && a.indexOf(c) === i; });
+      }
+      function nameOf(code) {
+        var hit = cultures.filter(function (c) {
+          return (c.TwoLetterISOLanguageName || '').toLowerCase() === code || (c.ThreeLetterISOLanguageName || '').toLowerCase() === code ||
+            (c.ThreeLetterISOLanguageNames || []).some(function (n) { return String(n).toLowerCase() === code; });
+        })[0];
+        return hit ? hit.DisplayName : null;
+      }
+      function names(text) {
+        var list = codes(text);
+        if (!list.length) return '';
+        return list.map(function (c) { var n = nameOf(c); return n ? n : c + ' (unbekannt)'; }).join(', ');
+      }
+      function showLangNames() {
+        page.querySelector('#SfLangFavoritesNames').textContent = names(page.querySelector('#SfLangFavorites').value);
+        page.querySelector('#SfLangHiddenNames').textContent = names(page.querySelector('#SfLangHidden').value);
+      }
+
+      page.addEventListener('pageshow', function () {
+        Dashboard.showLoadingMsg();
+        ApiClient.getPluginConfiguration(pluginId).then(function (config) {
+          var settings = {};
+          try { settings = JSON.parse(config.SettingsJson || '{}') || {}; } catch (e) { settings = {}; }
+          fill(settings);
+          excluded = (config.HomeExcludedLibraries || []).slice();
+          page.querySelector('#SfHomeBuiltIn').value = config.HomeUseBuiltIn ? 'true' : 'false';
+          homeRows = (config.HomeRows && config.HomeRows.length ? config.HomeRows : templateRows()).map(function (r) { return JSON.parse(JSON.stringify(r)); });
+          renderHome();
+          ApiClient.getJSON(ApiClient.getUrl('Library/VirtualFolders')).then(function (folders) {
+            libraryNames = (folders || []).map(function (f) { return f.Name; }).filter(Boolean);
+            libInfos = (folders || []).filter(function (f) { return f.Name && f.ItemId; }).map(function (f) { return { id: f.ItemId, name: f.Name, type: (f.CollectionType || '').toLowerCase() }; });
+            renderLibs();
+            renderLibFields();
+            renderHome();
+          }, function () { libraryNames = []; libInfos = []; renderLibs(); });
+          page.querySelector('#SfLangFavorites').value = (config.LanguageFavorites || []).join(', ');
+          page.querySelector('#SfLangHidden').value = (config.LanguageHidden || []).join(', ');
+          ApiClient.getJSON(ApiClient.getUrl('Localization/Cultures')).then(function (list) { cultures = list || []; showLangNames(); renderCultureFields(); }, function () { cultures = []; showLangNames(); });
+          showLangNames();
+          page.querySelector('#FirebaseServiceAccountJson').value = config.FirebaseServiceAccountJson || '';
+          page.querySelector('#NewItemDelaySeconds').value = config.NewItemDelaySeconds || 120;
+          page.querySelector('#PrerenderEnabled').checked = config.PrerenderEnabled !== false;
+          page.querySelector('#PrerenderParallelism').value = config.PrerenderParallelism || 1;
+          page.querySelector('#PrerenderDelayMs').value = config.PrerenderDelayMs == null ? 200 : config.PrerenderDelayMs;
+          page.querySelector('#SfExtraError').textContent = '';
+          Dashboard.hideLoadingMsg();
+        });
+      });
+
+      page.querySelector('#StealthFinConfigForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var extraError = page.querySelector('#SfExtraError');
+        var extra;
+        try { extra = JSON.parse(page.querySelector('#SfExtraJson').value.trim() || '{}'); } catch (err) { extraError.textContent = 'Kein gültiges JSON: ' + err.message; return false; }
+        if (extra === null || typeof extra !== 'object' || Array.isArray(extra)) { extraError.textContent = 'Muss ein JSON-Objekt sein.'; return false; }
+        var result = collect(extra);
+        if (result.problem) { extraError.textContent = result.problem; return false; }
+        extraError.textContent = '';
+        var account = page.querySelector('#FirebaseServiceAccountJson').value.trim();
+        var accountError = page.querySelector('#FirebaseError');
+        if (account) {
+          try {
+            var a = JSON.parse(account);
+            if (!a.project_id || !a.client_email || !a.private_key) { accountError.textContent = 'Braucht project_id, client_email und private_key.'; return false; }
+          } catch (err) { accountError.textContent = 'Kein gültiges JSON: ' + err.message; return false; }
+        }
+        accountError.textContent = '';
+        Dashboard.showLoadingMsg();
+        ApiClient.getPluginConfiguration(pluginId).then(function (config) {
+          config.SettingsJson = JSON.stringify(result.settings);
+          config.FirebaseServiceAccountJson = account;
+          config.HomeExcludedLibraries = readLibs();
+          config.LanguageFavorites = codes(page.querySelector('#SfLangFavorites').value);
+          config.LanguageHidden = codes(page.querySelector('#SfLangHidden').value);
+          config.HomeUseBuiltIn = page.querySelector('#SfHomeBuiltIn').value === 'true';
+          config.HomeRows = readHomeRows();
+          config.NewItemDelaySeconds = parseInt(page.querySelector('#NewItemDelaySeconds').value, 10) || 120;
+          config.PrerenderEnabled = page.querySelector('#PrerenderEnabled').checked;
+          config.PrerenderParallelism = Math.min(2, Math.max(1, parseInt(page.querySelector('#PrerenderParallelism').value, 10) || 1));
+          var delayMs = parseInt(page.querySelector('#PrerenderDelayMs').value, 10);
+          config.PrerenderDelayMs = isNaN(delayMs) ? 200 : Math.min(10000, Math.max(0, delayMs));
+          ApiClient.updatePluginConfiguration(pluginId, config).then(function (r) {
+            Dashboard.processPluginConfigurationUpdateResult(r);
+            fill(result.settings);
+            excluded = config.HomeExcludedLibraries.slice();
+            renderLibs();
+          });
+        });
+        return false;
+      });
+    })();
+  </script>
+</div>
+</body>
+</html>
