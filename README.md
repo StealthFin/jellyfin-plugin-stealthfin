@@ -3,7 +3,7 @@
 Jellyfin server plugin for the StealthFin app. It replaces the Streamyfin plugin
 the app used before; the routes keep the same shape under `/StealthFin`.
 
-## What it does (0.7.0)
+## What it does (0.8.0)
 
 - **App settings:** a form in the dashboard offers every simple app setting
   with three choices: *App-Standard* (the plugin says nothing; the app's own
@@ -56,6 +56,18 @@ the app used before; the routes keep the same shape under `/StealthFin`.
   image changed; it can be cancelled and continues where it stopped. On/off,
   parallelism (1 or 2) and the pause per item are set in the dashboard.
   Progress is kept in `<data>/StealthFin/prerender-state.json`.
+- **Dynamic range for the library filter (0.8.0):**
+  `GET /StealthFin/v1/library/video-ranges?parentId=<library id>` (repeat
+  `parentId` or separate ids with commas, at most 50) lists the films and
+  episodes below those libraries that the caller may see, each with the range
+  of its first video stream: `SDR`, `HDR10`, `HDR10Plus`, `HLG` or `DV` (every
+  valid Dolby Vision variant; Dolby Vision the server marks out of spec,
+  `DOVIInvalid`, counts as its base layer, the way the server plays it). The range is the server's own `VideoRangeType`; the
+  streams come from one database query (per-item stream queries if the server
+  does not offer its database context). Items the server has not probed yet
+  are left out, so are libraries the caller cannot see. Answer:
+  `{ "version": 1, "kinds": [...], "libraries": [ids], "items": [[id, kind], ...] }`,
+  ids as 32 hex digits; header `Server-Timing` gives the time it took.
 - **Push (Firebase Cloud Messaging, Android):** with the service account of the
   app's Firebase project set in the dashboard, the plugin sends
   - new films and episodes, once the library is quiet for a while
@@ -93,12 +105,14 @@ token's account. Answers are camelCase JSON.
 | POST/DELETE | `/StealthFin/v1/notifications/mine/shows/{seriesId}/mute` | Mute / unmute a show |
 | GET/POST | `/StealthFin/v1/notifications/mine/awaited` | List / add `{ mediaType, tmdbId, title, … }` |
 | DELETE | `/StealthFin/v1/notifications/mine/awaited/{movie\|tv}/{tmdbId}` | Stop waiting |
+| GET | `/StealthFin/v1/library/video-ranges?parentId=…` | `{ version, kinds, libraries, items: [[id, kind]] }` for the library filter |
 | POST | `/StealthFin/v1/notifications/mine/test` | Test push to the caller's devices (`{ "reached": n }`, 409 without service account) |
 
 ## Build and test
 
 ```bash
 dotnet build Jellyfin.Plugin.StealthFin -c Release
+dotnet test test/Jellyfin.Plugin.StealthFin.Tests   # unit tests
 test/e2e.sh /tmp/sf-e2e        # throwaway Jellyfin 12.4 in Docker, fake FCM on the host
 ```
 

@@ -7,6 +7,7 @@ using Jellyfin.Data;
 using Jellyfin.Database.Implementations.Entities;
 using Jellyfin.Database.Implementations.Enums;
 using Jellyfin.Plugin.StealthFin.Configuration;
+using Jellyfin.Plugin.StealthFin.Library;
 using Jellyfin.Plugin.StealthFin.Push;
 using Jellyfin.Plugin.StealthFin.Store;
 using MediaBrowser.Controller.Library;
@@ -52,9 +53,11 @@ public partial class StealthFinController : ControllerBase
     private readonly ILibraryManager _libraryManager;
     private readonly ILogger<StealthFinController> _logger;
     private readonly Notifier _notifier;
+    private readonly VideoRanges _videoRanges;
 
     public StealthFinController(
         Notifier notifier,
+        VideoRanges videoRanges,
         UserStore store,
         IUserManager userManager,
         ILibraryManager libraryManager,
@@ -65,6 +68,7 @@ public partial class StealthFinController : ControllerBase
         _libraryManager = libraryManager;
         _logger = logger;
         _notifier = notifier;
+        _videoRanges = videoRanges;
     }
 
     // ---- Badge -------------------------------------------------------------
@@ -513,6 +517,65 @@ public partial class StealthFinController : ControllerBase
             return d.Awaited.ToList();
         });
         return Json(list);
+    }
+
+    // ---- Library filter: dynamic range -------------------------------------
+
+    private const int MostLibraries = 50;
+
+    /// <summary>
+    /// The dynamic range of every film and episode below the given libraries
+    /// (<c>parentId</c>, repeated or comma separated) that the caller may see:
+    /// <c>{ "version": 1, "kinds": [...], "libraries": [ids], "items": [[id, kind], ...] }</c>,
+    /// kind one of SDR, HDR10, HDR10Plus, HLG, DV. Ids in the server's
+    /// spelling (32 hex digits). Items without a known range are left out,
+    /// libraries the caller cannot see too.
+    /// </summary>
+    [HttpGet("v1/library/video-ranges")]
+    [Authorize]
+    public ActionResult GetVideoRanges([FromQuery] string[] parentId)
+    {
+        if (Caller() is not User user)
+        {
+            return Unauthorized();
+        }
+
+        var ids = new List<Guid>();
+        foreach (var part in parentId.SelectMany(p => p.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)))
+        {
+            if (!Guid.TryParse(part, out var id) || id == Guid.Empty)
+            {
+                return BadRequest("bad parentId");
+            }
+
+            if (!ids.Contains(id))
+            {
+                ids.Add(id);
+            }
+        }
+
+        if (ids.Count == 0 || ids.Count > MostLibraries)
+        {
+            return BadRequest("parentId: 1 to " + MostLibraries + " ids");
+        }
+
+        var result = _videoRanges.For(user, ids);
+        var items = new JsonArray();
+        foreach (var (id, kind) in result.Items)
+        {
+            items.Add(new JsonArray(id.ToString("N"), kind));
+        }
+
+        Response.Headers["Server-Timing"] = FormattableString.Invariant(
+            $"ranges;dur={result.Milliseconds:0.0};desc=\"{result.Source}\"");
+        Response.Headers.CacheControl = "private, no-cache";
+        return Json(new JsonObject
+        {
+            ["version"] = 1,
+            ["kinds"] = new JsonArray(VideoRanges.KindNames.Select(k => (JsonNode?)k).ToArray()),
+            ["libraries"] = new JsonArray(result.Libraries.Select(l => (JsonNode?)l.ToString("N")).ToArray()),
+            ["items"] = items,
+        });
     }
 
     // ---- Helpers -----------------------------------------------------------

@@ -26,6 +26,7 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<Notifier>();
         serviceCollection.AddSingleton<AdminAlerts>();
         serviceCollection.AddHostedService<NewItemWatcher>();
+        serviceCollection.AddSingleton<Library.VideoRanges>();
         serviceCollection.AddSingleton<Images.ImagePrerenderer>();
         serviceCollection.AddHostedService(sp => sp.GetRequiredService<Images.ImagePrerenderer>());
         serviceCollection.AddScoped<IEventConsumer<UserLockedOutEventArgs>, LockedOutAlert>();
