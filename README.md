@@ -3,7 +3,7 @@
 Jellyfin server plugin for the StealthFin app. It replaces the Streamyfin plugin
 the app used before; the routes keep the same shape under `/StealthFin`.
 
-## What it does (0.8.0)
+## What it does (0.9.0)
 
 - **App settings:** a form in the dashboard offers every simple app setting
   with three choices: *App-Standard* (the plugin says nothing; the app's own
@@ -45,17 +45,25 @@ the app used before; the routes keep the same shape under `/StealthFin`.
 - **Badge:** `GET /StealthFin/ClientIcon` serves the app's badge, which the app
   names as its `IconUrl`, so the dashboard shows the StealthFin logo.
 
-- **Image pre-rendering (0.7.0):** fills the server's resized-image cache with
-  the sizes the app asks for (poster 300/400/500 px, landscape cards, detail
-  poster, backdrop 2000x1100, logo 200/300/400 px high; list in
-  `Images/ImageVariants.cs`), through the server's own image processor with
-  the options of its image endpoint, so the endpoint finds the same cache
-  file. New and changed items are rendered once the library has been quiet
+- **Image pre-rendering (0.9.0):** fills the server's resized-image cache with
+  the widths the app asks for, as `maxWidth` ladders (list in
+  `Images/ImageVariants.cs`): Primary 128, 192, 256, 320, 384, 448, 512, 640;
+  Thumb 192, 256, 320, 384, 448, 576, 704; Backdrop 256, 384, 576, 704, 960,
+  1280, 1920 px. Every variant sets only `maxWidth` (no width, height or fill),
+  quality 90, output as the image endpoint chooses for a request without an
+  Accept header (JPEG), so the app's request
+  `/Items/{id}/Images/{type}?tag=...&maxWidth=<step>&quality=90` finds the
+  same cache file. Logos are not rendered. Episodes get Primary and Thumb (their
+  backdrop belongs to the series). Steps at or above the original image's width
+  are skipped (the server serves the original there); an image whose width the
+  server does not know gets all steps. Work goes through the server's own image
+  processor. New and changed items are rendered once the library has been quiet
   for 60 s; the scheduled task «StealthFin: Bilder vorberechnen» (default
   daily 03:30) checks everything and renders only what is missing or whose
   image changed; it can be cancelled and continues where it stopped. On/off,
   parallelism (1 or 2) and the pause per item are set in the dashboard.
-  Progress is kept in `<data>/StealthFin/prerender-state.json`.
+  Progress is kept in `<data>/StealthFin/prerender-state.json`. Cache files of
+  the older size list (0.7 and 0.8) stay in the server's cache until it cleans it.
 - **Dynamic range for the library filter (0.8.0):**
   `GET /StealthFin/v1/library/video-ranges?parentId=<library id>` (repeat
   `parentId` or separate ids with commas, at most 50) lists the films and
@@ -114,6 +122,7 @@ token's account. Answers are camelCase JSON.
 dotnet build Jellyfin.Plugin.StealthFin -c Release
 dotnet test test/Jellyfin.Plugin.StealthFin.Tests   # unit tests
 test/e2e.sh /tmp/sf-e2e        # throwaway Jellyfin 12.4 in Docker, fake FCM on the host
+test/e2e-prerender.sh <url> <cache-dir> <media-dir>   # image cache hits, on a throwaway server (see the script header)
 ```
 
 Install: copy `Jellyfin.Plugin.StealthFin.dll` into

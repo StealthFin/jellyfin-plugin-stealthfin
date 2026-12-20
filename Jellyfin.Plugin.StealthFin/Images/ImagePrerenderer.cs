@@ -20,10 +20,11 @@ namespace Jellyfin.Plugin.StealthFin.Images;
 /// client gets a ready image and nothing is resized on the first view.
 ///
 /// Each variant goes through <see cref="IImageProcessor.ProcessImage"/> with the
-/// options the server's image endpoint builds for the same query (fillWidth,
-/// fillHeight, maxWidth, maxHeight, quality, image index, no blur or
-/// background, and the output formats of a client that does not send
-/// <c>image/webp</c>, which the app does not). The processor names its cache
+/// options the server's image endpoint builds for the same query (maxWidth,
+/// quality, image index, no blur or background, and the output formats of a
+/// client that sends no Accept header, which the app does not).
+/// Steps at or above the original's width are skipped (the server serves the
+/// original there) when the width is known. The processor names its cache
 /// file from the source image, size, quality, date modified and output format,
 /// so the endpoint later finds this very file.
 ///
@@ -41,7 +42,7 @@ public sealed class ImagePrerenderer : IHostedService, IDisposable
         BaseItemKind.BoxSet,
     ];
 
-    private static readonly ImageType[] Types = [ImageType.Primary, ImageType.Thumb, ImageType.Backdrop, ImageType.Logo];
+    private static readonly ImageType[] Types = [ImageType.Primary, ImageType.Thumb, ImageType.Backdrop];
 
     /// <summary>
     /// The output formats of a request without <c>image/webp</c> in Accept, as the
@@ -272,8 +273,8 @@ public sealed class ImagePrerenderer : IHostedService, IDisposable
         var key = item.Id.ToString("N");
         foreach (var type in Types)
         {
-            // Episodes show their own still; their logo and backdrop belong to the series.
-            if (isEpisode && type is ImageType.Backdrop or ImageType.Logo)
+            // Episodes show their own still; their backdrop belongs to the series.
+            if (isEpisode && type is ImageType.Backdrop)
             {
                 continue;
             }
@@ -309,7 +310,17 @@ public sealed class ImagePrerenderer : IHostedService, IDisposable
                 }
             }
 
-            foreach (var variant in ImageVariants.For(type, isEpisode))
+            var wanted = ImageVariants.Wanted(type, info.Width).ToList();
+            lock (_stateLock)
+            {
+                // Forget variants of an older ladder.
+                foreach (var old in slot.Files.Keys.Where(k => ImageVariants.For(type).All(v => v.Id != k)).ToList())
+                {
+                    slot.Files.Remove(old);
+                }
+            }
+
+            foreach (var variant in wanted)
             {
                 ct.ThrowIfCancellationRequested();
                 string? known;
@@ -332,10 +343,7 @@ public sealed class ImagePrerenderer : IHostedService, IDisposable
                         Item = item,
                         Image = info,
                         ImageIndex = 0,
-                        FillWidth = variant.FillWidth,
-                        FillHeight = variant.FillHeight,
                         MaxWidth = variant.MaxWidth,
-                        MaxHeight = variant.MaxHeight,
                         Quality = variant.Quality,
                         SupportedOutputFormats = ClientFormats,
                     };
