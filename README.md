@@ -3,7 +3,7 @@
 Jellyfin server plugin for the StealthFin app. It replaces the Streamyfin plugin
 the app used before; the routes keep the same shape under `/StealthFin`.
 
-## What it does (0.10.0)
+## What it does (0.11.0)
 
 - **App settings:** a form in the dashboard offers every simple app setting
   with three choices: *App-Standard* (the plugin says nothing; the app's own
@@ -21,6 +21,11 @@ the app used before; the routes keep the same shape under `/StealthFin`.
   titles stay out of Continue watching, Next up and the recently added or
   released rows on every device. Served to the app as the locked setting
   `homeExcludedLibraries`.
+- **Libraries without «Abspielen» and «Zufällig» (0.11.0):** pick libraries by name
+  in the dashboard («Abspielen und Zufällig ausblenden in»); their pages show no
+  «Abspielen» and «Zufällig» buttons in the app. Served in `config/resolved` as the
+  locked setting `libraryPlayHidden`: `{ "locked": true, "value": ["<name>", ...] }`
+  (names trimmed, distinct ignoring case; left out when the list is empty).
 - **Home rows:** group «Startseite» on the dashboard page: rows (title, kind
   library query / next up / latest, library, item types, sort, filter, limit,
   orientation) can be added, edited, deleted and moved; a button fills the list
