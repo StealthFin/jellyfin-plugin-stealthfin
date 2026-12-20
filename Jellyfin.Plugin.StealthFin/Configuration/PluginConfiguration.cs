@@ -33,6 +33,12 @@ public class PluginConfiguration : BasePluginConfiguration
     public string[] HomeExcludedLibraries { get; set; } = [];
 
     /// <summary>
+    /// Names of libraries whose pages show no "Play" and "Shuffle" buttons in
+    /// the app. Compared ignoring case.
+    /// </summary>
+    public string[] LibraryPlayHidden { get; set; } = [];
+
+    /// <summary>
     /// Language codes (ISO 639-1 or 639-2, any spelling) the app's audio and
     /// subtitle filters list first, in this order. One list for both filters:
     /// a language worth putting first for the sound is one for the subtitles.

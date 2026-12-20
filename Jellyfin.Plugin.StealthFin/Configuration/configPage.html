@@ -232,6 +232,8 @@
           ]},
           {"title":"Vom Server von der Startseite ausgeschlossen","hint":"Titel dieser Bibliotheken erscheinen auf keinem Gerät in «Weiterschauen», «Als Nächstes» und den «Zuletzt hinzugefügt»- und «Kürzlich erschienen»-Reihen (z. B. eine Musikvideo-Bibliothek, die als Serien-Bibliothek geführt ist). In der Bibliothek selbst und in der Suche bleiben sie sichtbar. Der Wert ist in der App fest.","custom":"libraries","fields":[
           ]},
+          {"title":"Abspielen und Zufällig ausblenden in","hint":"Diese Bibliotheken zeigen in der App keine Knöpfe \"Abspielen\" und \"Zufällig\". Der Wert ist in der App fest.","custom":"playlibs","fields":[
+          ]},
           {"title":"Startseite","hint":"Reihen der Startseite in der App. Ist «Eingebaute Startseite verwenden» an, baut die App ihre eigene Startseite und diese Liste gilt nicht. Sonst besteht die Startseite auf jedem Gerät aus genau diesen Reihen, von oben nach unten. «Weiterschauen» und «Als Nächstes» zusammen ergeben die kombinierte Reihe der App. Die Bibliotheken, die oben von der Startseite ausgeschlossen sind, gelten auch hier. Der Wert ist in der App fest.","custom":"homerows","fields":[
           ]},
           {"title":"In StealthFin ohne Wirkung","hint":"Diese Schlüssel kennt die App von Streamyfin her; StealthFin hat dafür keine Funktion. Sie bleiben, damit eine übernommene Einstellung nicht verloren geht.","custom":"","fields":[
@@ -415,6 +417,7 @@
 
       function customGroup(kind) {
         if (kind === 'libraries') return '<div class="sf-card sf-body"><div id="SfExcludedLibs" class="sf-libs"></div></div>';
+        if (kind === 'playlibs') return '<div class="sf-card sf-body"><div id="SfPlayHiddenLibs" class="sf-libs"></div></div>';
         if (kind === 'languages') {
           return '<div class="sf-card sf-body">' +
             '<label class="sf-lbl" for="SfLangFavorites">Zuerst anzeigen (Favoriten)</label>' +
@@ -508,7 +511,7 @@
         // know, and known keys stored in a shape it cannot read (not
         // { locked, value }), which saving would otherwise drop. The lists the
         // plugin serves itself (libraries, languages) are set above, not here.
-        var own = { homeExcludedLibraries: true, languageFavorites: true, languageHidden: true };
+        var own = { homeExcludedLibraries: true, libraryPlayHidden: true, languageFavorites: true, languageHidden: true };
         var shown = function (entry) {
           return entry && typeof entry === 'object' && !Array.isArray(entry) && 'value' in entry && entry.value !== null && entry.value !== undefined;
         };
@@ -555,8 +558,13 @@
       // ---- Libraries kept off the home ------------------------------------
       var libraryNames = [];
       var excluded = [];
+      var playHidden = [];
       function renderLibs() {
-        var box = page.querySelector('#SfExcludedLibs');
+        renderLibBox('#SfExcludedLibs', 'sf-lib', excluded);
+        renderLibBox('#SfPlayHiddenLibs', 'sf-playlib', playHidden);
+      }
+      function renderLibBox(sel, cls, excluded) {
+        var box = page.querySelector(sel);
         var lower = excluded.map(function (n) { return n.toLowerCase(); });
         var all = libraryNames.slice();
         excluded.forEach(function (n) {
@@ -564,12 +572,12 @@
         });
         box.innerHTML = all.length ? all.map(function (n) {
           var known = libraryNames.some(function (a) { return a.toLowerCase() === n.toLowerCase(); });
-          return '<label><input type="checkbox" class="sf-lib" data-name="' + esc(n) + '"' +
+          return '<label><input type="checkbox" class="' + cls + '" data-name="' + esc(n) + '"' +
             (lower.indexOf(n.toLowerCase()) >= 0 ? ' checked' : '') + ' /> ' + esc(n) + (known ? '' : ' (nicht gefunden)') + '</label>';
         }).join('') : '<p class="sf-hint">Keine Bibliotheken gefunden.</p>';
       }
-      function readLibs() {
-        return Array.prototype.map.call(page.querySelectorAll('input.sf-lib:checked'), function (c) { return c.getAttribute('data-name'); });
+      function readLibs(cls) {
+        return Array.prototype.map.call(page.querySelectorAll('input.' + (cls || 'sf-lib') + ':checked'), function (c) { return c.getAttribute('data-name'); });
       }
 
 
@@ -704,6 +712,7 @@
           try { settings = JSON.parse(config.SettingsJson || '{}') || {}; } catch (e) { settings = {}; }
           fill(settings);
           excluded = (config.HomeExcludedLibraries || []).slice();
+          playHidden = (config.LibraryPlayHidden || []).slice();
           page.querySelector('#SfHomeBuiltIn').value = config.HomeUseBuiltIn ? 'true' : 'false';
           homeRows = (config.HomeRows && config.HomeRows.length ? config.HomeRows : templateRows()).map(function (r) { return JSON.parse(JSON.stringify(r)); });
           renderHome();
@@ -754,6 +763,7 @@
           config.SettingsJson = JSON.stringify(result.settings);
           config.FirebaseServiceAccountJson = account;
           config.HomeExcludedLibraries = readLibs();
+          config.LibraryPlayHidden = readLibs('sf-playlib');
           config.LanguageFavorites = codes(page.querySelector('#SfLangFavorites').value);
           config.LanguageHidden = codes(page.querySelector('#SfLangHidden').value);
           config.HomeUseBuiltIn = page.querySelector('#SfHomeBuiltIn').value === 'true';
@@ -767,6 +777,7 @@
             Dashboard.processPluginConfigurationUpdateResult(r);
             fill(result.settings);
             excluded = config.HomeExcludedLibraries.slice();
+            playHidden = config.LibraryPlayHidden.slice();
             renderLibs();
           });
         });

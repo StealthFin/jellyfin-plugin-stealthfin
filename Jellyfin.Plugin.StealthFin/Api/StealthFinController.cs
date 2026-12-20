@@ -633,6 +633,9 @@ public partial class StealthFinController : ControllerBase
         AddLockedList(settings, "languageFavorites", Plugin.Instance?.Configuration.LanguageFavorites);
         AddLockedList(settings, "languageHidden", Plugin.Instance?.Configuration.LanguageHidden);
 
+        // Libraries whose pages show no "Play" and "Shuffle" buttons in the app.
+        AddLockedList(settings, "libraryPlayHidden", Plugin.Instance?.Configuration.LibraryPlayHidden);
+
         // The home rows set on the page, in the form the app reads them. Left
         // out while the built-in home is on, so the app builds its own.
         var cfg = Plugin.Instance?.Configuration;
@@ -789,7 +792,7 @@ public partial class StealthFinController : ControllerBase
         return sections;
     }
 
-    private static void AddLockedList(JsonObject settings, string key, string[]? items)
+    internal static void AddLockedList(JsonObject settings, string key, string[]? items)
     {
         var list = items?
             .Where(n => !string.IsNullOrWhiteSpace(n))
