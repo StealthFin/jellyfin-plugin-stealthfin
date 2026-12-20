@@ -204,7 +204,7 @@ public sealed class ImagePrerenderer : IHostedService, IDisposable
     private async Task<(int Rendered, int Failed)> RenderItemsAsync(IReadOnlyList<Guid> ids, IProgress<double>? progress, CancellationToken ct)
     {
         var config = Plugin.Instance?.Configuration;
-        var parallelism = Math.Clamp(config?.PrerenderParallelism ?? 1, 1, 2);
+        var parallelism = Configuration.PluginConfiguration.ClampParallelism(config?.PrerenderParallelism ?? 1, Environment.ProcessorCount);
         var delay = TimeSpan.FromMilliseconds(Math.Clamp(config?.PrerenderDelayMs ?? 200, 0, 10000));
         var done = 0;
         var rendered = 0;

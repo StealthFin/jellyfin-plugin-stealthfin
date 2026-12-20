@@ -3,7 +3,7 @@
 Jellyfin server plugin for the StealthFin app. It replaces the Streamyfin plugin
 the app used before; the routes keep the same shape under `/StealthFin`.
 
-## What it does (0.9.0)
+## What it does (0.10.0)
 
 - **App settings:** a form in the dashboard offers every simple app setting
   with three choices: *App-Standard* (the plugin says nothing; the app's own
@@ -14,6 +14,9 @@ the app used before; the routes keep the same shape under `/StealthFin`.
   plus blocks such as `seerr`. Without the plugin the app keeps its own
   settings. Keys that look like credentials (api key, password, secret, token)
   only reach administrators.
+- **Pause rewind (0.10.0):** app setting `pauseRewindTime` (seconds the player jumps
+  back after a pause, as text: `"0"` off, `"3"`, `"5"`, `"10"`, `"15"`; app default `"0"`),
+  offered in the form next to the skip lengths.
 - **Libraries kept off the home:** pick libraries by name in the dashboard; their
   titles stay out of Continue watching, Next up and the recently added or
   released rows on every device. Served to the app as the locked setting
@@ -61,7 +64,7 @@ the app used before; the routes keep the same shape under `/StealthFin`.
   for 60 s; the scheduled task «StealthFin: Bilder vorberechnen» (default
   daily 03:30) checks everything and renders only what is missing or whose
   image changed; it can be cancelled and continues where it stopped. On/off,
-  parallelism (1 or 2) and the pause per item are set in the dashboard.
+  parallelism (1 up to half the logical cores of the server) and the pause per item are set in the dashboard.
   Progress is kept in `<data>/StealthFin/prerender-state.json`. Cache files of
   the older size list (0.7 and 0.8) stay in the server's cache until it cleans it.
 - **Dynamic range for the library filter (0.8.0):**

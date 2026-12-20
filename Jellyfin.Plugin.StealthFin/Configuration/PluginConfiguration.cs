@@ -64,8 +64,20 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Pre-render the image sizes the app asks for (new items at once, all items nightly).</summary>
     public bool PrerenderEnabled { get; set; } = true;
 
-    /// <summary>Items rendered at the same time while pre-rendering (1 or 2).</summary>
+    /// <summary>
+    /// Items rendered at the same time while pre-rendering, from 1 up to
+    /// <see cref="MaxPrerenderParallelism"/> (half the logical cores). Default 1 (gentle).
+    /// </summary>
     public int PrerenderParallelism { get; set; } = 1;
+
+    /// <summary>The highest value of <see cref="PrerenderParallelism"/> on this machine: half the logical cores, at least 1.</summary>
+    public static int MaxPrerenderParallelism => MaxParallelismFor(Environment.ProcessorCount);
+
+    /// <summary>Half of <paramref name="logicalCores"/>, at least 1.</summary>
+    public static int MaxParallelismFor(int logicalCores) => Math.Max(1, logicalCores / 2);
+
+    /// <summary>Brings <paramref name="value"/> into 1 .. half of <paramref name="logicalCores"/>.</summary>
+    public static int ClampParallelism(int value, int logicalCores) => Math.Clamp(value, 1, MaxParallelismFor(logicalCores));
 
     /// <summary>Pause after an item that was rendered, in milliseconds.</summary>
     public int PrerenderDelayMs { get; set; } = 200;
