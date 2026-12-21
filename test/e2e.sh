@@ -67,12 +67,13 @@ pass "badge served without sign-in as png"
 [ "$(code $BASE/StealthFin/v1/config/resolved)" = 401 ] || fail "settings without token"
 get /StealthFin/v1/config/resolved "${U[@]}" | py 'assert sorted(d)==["home"], d' || fail "fresh settings hold more than the default home"
 CONF=$(get /Plugins/$PID/Configuration "${A[@]}")
-SET='{"defaultBitrate":{"locked":true,"value":null},"seerr":{"url":"https://seerr.example","apiKey":"abc","nested":{"password":"x","keep":1}}}'
+SET='{"episodeImage":{"locked":true,"value":"episode"},"defaultBitrate":{"locked":true,"value":null},"seerr":{"url":"https://seerr.example","apiKey":"abc","nested":{"password":"x","keep":1}}}'
 echo "$CONF" | python3 -c "import json,sys;c=json.load(sys.stdin);c['SettingsJson']=sys.argv[1];print(json.dumps(c))" "$SET" |
   curl -sf -X POST $BASE/Plugins/$PID/Configuration -H "$H" "${A[@]}" -d @- >/dev/null
 get /StealthFin/v1/config/resolved "${A[@]}" | py 'assert d["seerr"]["apiKey"]=="abc" and d["seerr"]["nested"]["password"]=="x", d' || fail "admin lacks secrets"
 get /StealthFin/v1/config/resolved "${U[@]}" | py 'assert "apiKey" not in d["seerr"] and "password" not in d["seerr"]["nested"] and d["seerr"]["nested"]["keep"]==1 and d["defaultBitrate"]=={"locked":True,"value":None}, d' || fail "viewer redaction"
 get /StealthFin/config "${U[@]}" | py 'assert d["settings"]["seerr"]["url"]=="https://seerr.example" and "apiKey" not in d["settings"]["seerr"], d' || fail "legacy route"
+get /StealthFin/v1/config/resolved "${U[@]}" | py 'assert d["episodeImage"]=={"locked":True,"value":"episode"}, d' || fail "episodeImage not in config/resolved"
 pass "settings: admin gets secrets, viewer redacted, legacy route wraps them"
 
 # --- Home rows -----------------------------------------------------------------
