@@ -3,7 +3,7 @@
 Jellyfin server plugin for the StealthFin app. It replaces the Streamyfin plugin
 the app used before; the routes keep the same shape under `/StealthFin`.
 
-## What it does (0.11.0)
+## What it does (0.12.0)
 
 - **App settings:** a form in the dashboard offers every simple app setting
   with three choices: *App-Standard* (the plugin says nothing; the app's own
