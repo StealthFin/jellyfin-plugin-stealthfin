@@ -11,19 +11,7 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <c>{ "locked": bool, "value": ... }</c>, plus blocks such as
     /// <c>"seerr": { ... }</c>. Empty means no settings: the app keeps its own.
     /// </summary>
-    public string SettingsJson { get; set; } = DefaultSettingsJson;
-
-    /// <summary>
-    /// What a fresh install sets: the detail page's preview image is off, as a
-    /// default the user may change.
-    /// </summary>
-    public const string DefaultSettingsJson = "{\"detailPreviewImageEnabled\":{\"locked\":false,\"value\":false}}";
-
-    /// <summary>
-    /// The Firebase service account (JSON key file) of the Firebase project the
-    /// app is built with. Empty: no pushes are sent.
-    /// </summary>
-    public string FirebaseServiceAccountJson { get; set; } = string.Empty;
+    public string SettingsJson { get; set; } = string.Empty;
 
     /// <summary>
     /// Names of libraries kept off the app's home rows (Continue watching, Next
@@ -39,19 +27,6 @@ public class PluginConfiguration : BasePluginConfiguration
     public string[] LibraryPlayHidden { get; set; } = [];
 
     /// <summary>
-    /// Language codes (ISO 639-1 or 639-2, any spelling) the app's audio and
-    /// subtitle filters list first, in this order. One list for both filters:
-    /// a language worth putting first for the sound is one for the subtitles.
-    /// </summary>
-    public string[] LanguageFavorites { get; set; } = [];
-
-    /// <summary>
-    /// Language codes the app's audio and subtitle filters leave out (for
-    /// example "und" or "qaa"), unless the language is a favorite.
-    /// </summary>
-    public string[] LanguageHidden { get; set; } = [];
-
-    /// <summary>
     /// True: the app shows its built-in home and the rows are not sent.
     /// False (the default): the app's home is made of <see cref="HomeRows"/>.
     /// </summary>
@@ -63,9 +38,6 @@ public class PluginConfiguration : BasePluginConfiguration
     /// pre-filled here: the XML reader would add the stored rows to them.
     /// </summary>
     public HomeRow[] HomeRows { get; set; } = [];
-
-    /// <summary>How long the library must be quiet before new items are told (seconds).</summary>
-    public int NewItemDelaySeconds { get; set; } = 120;
 
     /// <summary>Pre-render the image sizes the app asks for (new items at once, all items nightly).</summary>
     public bool PrerenderEnabled { get; set; } = true;
@@ -87,9 +59,6 @@ public class PluginConfiguration : BasePluginConfiguration
 
     /// <summary>Pause after an item that was rendered, in milliseconds.</summary>
     public int PrerenderDelayMs { get; set; } = 200;
-
-    /// <summary>FCM address; only changed for tests.</summary>
-    public string FcmBaseUrl { get; set; } = string.Empty;
 }
 
 /// <summary>One row of the app's home, as set on the dashboard page.</summary>

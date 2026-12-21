@@ -7,8 +7,8 @@ using Microsoft.Extensions.Logging;
 namespace Jellyfin.Plugin.StealthFin.Store;
 
 /// <summary>
-/// Keeps what the plugin stores for every account (push devices, notification
-/// choices, awaited titles) in one JSON file per account, under the
+/// Keeps what the plugin stores for every account (push devices, awaited
+/// titles, app settings) in one JSON file per account, under the
 /// plugin's data folder. All access goes through <see cref="Read{T}"/> and
 /// <see cref="Write{T}"/>, which hold a per-account lock, so concurrent
 /// requests never see half a change.

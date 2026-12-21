@@ -21,11 +21,8 @@ rm -rf "$WORK" && mkdir -p "$WORK/config/plugins/StealthFin_$VER" "$WORK/media/m
 # The packed plugin (build.sh): dll, meta.json with its imagePath, logo.png.
 unzip -q "$HERE/artifacts/StealthFin_$VER.zip" -d "$WORK/config/plugins/StealthFin_$VER"
 
-FCMPORT=$((20000 + RANDOM % 20000))
-FCMLOG="$WORK/fcm.log"; : > "$FCMLOG"
-python3 "$HERE/test/fake_fcm.py" $FCMPORT "$FCMLOG" & FCMPID=$!
-docker run -d --name $NAME --add-host host.docker.internal:host-gateway -p $PORT:8096 -v "$WORK/config:/config" -v "$WORK/media:/media" "$IMAGE" >/dev/null
-trap '[ -n "${KEEP:-}" ] || docker rm -f $NAME >/dev/null 2>&1 || true; kill $FCMPID 2>/dev/null || true' EXIT
+docker run -d --name $NAME -p $PORT:8096 -v "$WORK/config:/config" -v "$WORK/media:/media" "$IMAGE" >/dev/null
+trap '[ -n "${KEEP:-}" ] || docker rm -f $NAME >/dev/null 2>&1 || true' EXIT
 
 ok=0
 for _ in $(seq 120); do
@@ -68,7 +65,7 @@ pass "badge served without sign-in as png"
 
 # --- Settings -----------------------------------------------------------------
 [ "$(code $BASE/StealthFin/v1/config/resolved)" = 401 ] || fail "settings without token"
-get /StealthFin/v1/config/resolved "${U[@]}" | py 'assert sorted(d)==["detailPreviewImageEnabled","home"] and d["detailPreviewImageEnabled"]=={"locked":False,"value":False}, d' || fail "fresh settings hold more than the default home and the detail image off"
+get /StealthFin/v1/config/resolved "${U[@]}" | py 'assert sorted(d)==["home"], d' || fail "fresh settings hold more than the default home"
 CONF=$(get /Plugins/$PID/Configuration "${A[@]}")
 SET='{"defaultBitrate":{"locked":true,"value":null},"seerr":{"url":"https://seerr.example","apiKey":"abc","nested":{"password":"x","keep":1}}}'
 echo "$CONF" | python3 -c "import json,sys;c=json.load(sys.stdin);c['SettingsJson']=sys.argv[1];print(json.dumps(c))" "$SET" |
@@ -78,12 +75,6 @@ get /StealthFin/v1/config/resolved "${U[@]}" | py 'assert "apiKey" not in d["see
 get /StealthFin/config "${U[@]}" | py 'assert d["settings"]["seerr"]["url"]=="https://seerr.example" and "apiKey" not in d["settings"]["seerr"], d' || fail "legacy route"
 pass "settings: admin gets secrets, viewer redacted, legacy route wraps them"
 
-# --- Language lists of the library filters, plugin image, menu entry -----------
-echo "$CONF" | python3 -c "import json,sys;c=json.load(sys.stdin);c['LanguageFavorites']=['ger',' eng ','GER'];c['LanguageHidden']=['und','','qaa'];print(json.dumps(c))" |
-  curl -sf -X POST $BASE/Plugins/$PID/Configuration -H "$H" "${A[@]}" -d @- >/dev/null
-get /StealthFin/v1/config/resolved "${U[@]}" | py 'assert d["languageFavorites"]=={"locked":True,"value":["ger","eng"]} and d["languageHidden"]=={"locked":True,"value":["und","qaa"]}, d' || fail "language lists"
-echo "$CONF" | curl -sf -X POST $BASE/Plugins/$PID/Configuration -H "$H" "${A[@]}" -d @- >/dev/null
-get /StealthFin/v1/config/resolved "${U[@]}" | py 'assert "languageFavorites" not in d and "languageHidden" not in d, d' || fail "empty language lists are left out"
 # --- Home rows -----------------------------------------------------------------
 # A fresh install: the default rows, found by library type.
 get /StealthFin/v1/config/resolved "${U[@]}" | py '
@@ -110,7 +101,7 @@ pass "home rows: defaults by library type; own rows; nothing sent when the built
 
 [ "$(code $BASE/Plugins/$PID/$VER/Image)" = 200 ] || fail "plugin image not served"
 get /web/configurationpages?enableInMainMenu=true "${A[@]}" | py 'assert any(p["Name"]=="StealthFin" and p.get("MenuSection")=="server" for p in d), d' || fail "dashboard menu entry"
-pass "languages: favorites and hidden served locked and trimmed; plugin image; sidebar entry"
+pass "plugin image; sidebar entry"
 
 # --- The account's own settings, for all its devices ---------------------------
 [ "$(code $BASE/StealthFin/v1/settings/mine)" = 401 ] || fail "own settings without token"
@@ -123,99 +114,6 @@ get /StealthFin/v1/settings/mine "${A[@]}" | py 'assert d=={"values":{}}, d' || 
 [ "$(code -X PUT $BASE/StealthFin/v1/settings/mine "${U[@]}" -H "$H" -d '{"values":{"seerrApiKey":"x"}}')" = 400 ] || fail "a credential is stored"
 [ "$(code -X PUT $BASE/StealthFin/v1/settings/mine "${U[@]}" -H "$H" -d '{"values":{"bad key":1}}')" = 400 ] || fail "a bad key is stored"
 pass "own settings: per account, merged, no credentials"
-
-# --- Push devices -------------------------------------------------------------
-REG='{"token":"fcm-token-1","deviceId":"phone-1","userId":"x","language":"de","serverUrl":"https://jf.example/","capabilities":{"channels":1,"categories":1}}'
-[ "$(code -X POST $BASE/StealthFin/device -H "$H" "${A[@]}" -d "$REG")" = 204 ] || fail "register device"
-py 'assert len(d["devices"])==1 and d["devices"][0]["serverUrl"]=="https://jf.example" and d["devices"][0]["channels"]==1, d' < "$DATA/${ADMINID//-/}.json" || fail "device stored"
-[ "$(code -X POST $BASE/StealthFin/device -H "$H" "${A[@]}" -d '{"deviceId":"phone-1"}')" = 400 ] || fail "device without token accepted"
-[ "$(code -X POST $BASE/StealthFin/device -H "$H" "${U[@]}" -d "$REG")" = 204 ] || fail "register on viewer"
-py 'assert d["devices"]==[], d' < "$DATA/${ADMINID//-/}.json" || fail "same install still on admin"
-[ "$(code -X DELETE $BASE/StealthFin/device/phone-1 "${U[@]}")" = 204 ] || fail "delete device"
-py 'assert d["devices"]==[], d' < "$DATA/${VIEWERID//-/}.json" || fail "device not deleted"
-pass "devices: register, validate, move between accounts, delete"
-
-# --- Notification choices -----------------------------------------------------
-get /StealthFin/v1/notifications/mine "${A[@]}" | py 'assert len(d["events"])==10 and all(e["enabled"] for e in d["events"]) and d["pause"] is None and d["follow"]=={"favorites":True,"started":True}, d' || fail "admin choices"
-LIB=$(get /StealthFin/v1/notifications/mine "${U[@]}" | py 'assert len(d["events"])==3 and len(d["libraries"])==1, d; print(d["libraries"][0]["id"])') || fail "viewer choices"
-get /StealthFin/v1/notifications/mine "${U[@]}" -o /dev/null
-curl -sf -X PUT $BASE/StealthFin/v1/notifications/mine -H "$H" "${U[@]}" \
-  -d "{\"events\":{\"itemAdded\":false,\"taskFailed\":false,\"bogus\":true},\"mutedLibraries\":[\"$LIB\",\"nope\"],\"follow\":{\"favorites\":false,\"started\":true}}" |
-  py 'e={x["key"]:x["enabled"] for x in d["events"]}; assert e["itemAdded"] is False and "taskFailed" not in e and d["libraries"][0]["enabled"] is False and d["follow"]["favorites"] is False, d' || fail "update choices"
-curl -sf -X POST $BASE/StealthFin/v1/notifications/mine/pause -H "$H" "${U[@]}" -d '{"hours":8}' | py 'assert d["pause"]["until"], d' || fail "pause 8h"
-curl -sf -X POST $BASE/StealthFin/v1/notifications/mine/pause -H "$H" "${U[@]}" -d '{"hours":null}' | py 'assert d["pause"]=={"until":None}, d' || fail "pause open"
-[ "$(code -X POST $BASE/StealthFin/v1/notifications/mine/pause -H "$H" "${U[@]}" -d '{"hours":-1}')" = 400 ] || fail "negative pause"
-curl -sf -X DELETE $BASE/StealthFin/v1/notifications/mine/pause "${U[@]}" | py 'assert d["pause"] is None, d' || fail "resume"
-SHOW=0123456789abcdef0123456789abcdef
-curl -sf -X POST $BASE/StealthFin/v1/notifications/mine/shows/$SHOW/mute "${U[@]}" | py 'assert d["mutedShows"]==[{"id":"'$SHOW'","name":"'$SHOW'"}], d' || fail "mute show"
-[ "$(code -X POST $BASE/StealthFin/v1/notifications/mine/shows/not-an-id/mute "${U[@]}")" = 400 ] || fail "bad show id"
-curl -sf -X DELETE $BASE/StealthFin/v1/notifications/mine/shows/01234567-89ab-cdef-0123-456789abcdef/mute "${U[@]}" | py 'assert d["mutedShows"]==[], d' || fail "unmute show (dashed id)"
-pass "choices: events by role, libraries, follow, pause, mute"
-
-# --- Awaited titles -----------------------------------------------------------
-AW=$BASE/StealthFin/v1/notifications/mine/awaited
-curl -sf -X POST $AW -H "$H" "${U[@]}" -d '{"mediaType":"movie","tmdbId":603,"title":"Test Movie","year":1999}' | py 'assert len(d)==1 and d[0]["arrived"] is False and d[0]["title"]=="Test Movie", d' || fail "await"
-curl -sf -X POST $AW -H "$H" "${U[@]}" -d '{"mediaType":"movie","tmdbId":603,"title":"Test Movie"}' | py 'assert len(d)==1, d' || fail "await twice"
-curl -sf -X POST $AW -H "$H" "${U[@]}" -d '{"mediaType":"tv","tmdbId":1399,"tvdbId":121361,"title":"Show"}' | py 'assert len(d)==2, d' || fail "await tv"
-[ "$(code -X POST $AW -H "$H" "${U[@]}" -d '{"mediaType":"book","tmdbId":1,"title":"x"}')" = 400 ] || fail "bad media type"
-get /StealthFin/v1/notifications/mine/awaited "${A[@]}" | py 'assert d==[], d' || fail "awaited leaks to admin"
-curl -sf -X DELETE $AW/movie/603 "${U[@]}" | py 'assert [a["tmdbId"] for a in d]==[1399], d' || fail "stop awaiting"
-pass "awaited titles: add, dedupe, validate, per account, remove"
-
-# --- Push ---------------------------------------------------------------------
-[ "$(code -X POST $BASE/StealthFin/v1/notifications/mine/test "${A[@]}")" = 409 ] || fail "test push without account"
-KEY=$(openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 2>/dev/null)
-FAKE=http://host.docker.internal:$FCMPORT
-get /Plugins/$PID/Configuration "${A[@]}" | python3 -c "
-import json,sys
-c=json.load(sys.stdin)
-c['FirebaseServiceAccountJson']=json.dumps({'project_id':'p','client_email':'sa@p.iam','private_key':sys.argv[1],'token_uri':sys.argv[2]+'/token'})
-c['FcmBaseUrl']=sys.argv[2]; c['NewItemDelaySeconds']=2
-print(json.dumps(c))" "$KEY" "$FAKE" | curl -sf -X POST $BASE/Plugins/$PID/Configuration -H "$H" "${A[@]}" -d @- >/dev/null
-reg() { curl -sf -X POST $BASE/StealthFin/device -H "$H" "${@:4}" -d "{\"token\":\"$1\",\"deviceId\":\"$2\",\"language\":\"$3\",\"capabilities\":{\"channels\":1,\"categories\":1}}"; }
-reg tok-admin dev-admin de "${A[@]}"
-reg gone-1 dev-viewer en "${U[@]}"
-sent() { python3 -c "
-import json,sys
-for l in open(sys.argv[1]):
-    m=json.loads(l)
-    if m['token']==sys.argv[2]: print(json.dumps(m['data']))" "$FCMLOG" "$1"; }
-get /StealthFin/v1/notifications/mine/test "${A[@]}" -X POST | py 'assert d=={"reached":1}, d' || fail "test push"
-sent tok-admin | py 'assert d["title"]=="StealthFin" and d["message"]=="Push kommt an." and d["channelId"]=="new-content" and d["categoryId"]=="general" and json.loads(d["body"])=={}, d' || fail "test push content"
-get /StealthFin/v1/notifications/mine/test "${U[@]}" -X POST | py 'assert d=={"reached":0}, d' || fail "gone token reached"
-py 'assert d["devices"]==[], d' < "$DATA/${VIEWERID//-/}.json" || fail "gone token kept"
-pass "push: needs an account, signs in, writes data-only messages, forgets gone tokens"
-
-reg tok-viewer dev-viewer en "${U[@]}"
-: > "$FCMLOG"
-curl -sf -X POST $BASE/StealthFin/v1/notifications/mine/awaited -H "$H" "${U[@]}" -d '{"mediaType":"movie","tmdbId":603,"title":"Test Movie"}' >/dev/null
-curl -sf -X PUT $BASE/StealthFin/v1/notifications/mine -H "$H" "${A[@]}" -d '{"follow":{"favorites":false,"started":false},"events":{"sessionStarted":false}}' >/dev/null
-FF=/usr/lib/jellyfin-ffmpeg/ffmpeg
-gen() { docker exec $NAME sh -c "mkdir -p \"$(dirname "$1")\" && $FF -loglevel error -f lavfi -i testsrc=duration=5:size=160x120:rate=5 -c:v libx264 -preset ultrafast \"$1\""; }
-mkdir -p "$WORK/media/shows"
-curl -sf -X POST "$BASE/Library/VirtualFolders?name=Shows&collectionType=tvshows&paths=/media/shows&refreshLibrary=false" "${A[@]}" >/dev/null
-gen "/media/movies/Testfilm (2020)/Testfilm (2020).mkv"
-printf '<?xml version="1.0" encoding="utf-8"?><movie><title>Testfilm</title><year>2020</year><tmdbid>603</tmdbid><uniqueid type="tmdb" default="true">603</uniqueid></movie>' > "$WORK/media/movies/Testfilm (2020)/Testfilm (2020).nfo"
-for e in 1 2; do gen "/media/shows/Testserie/Season 01/Testserie S01E0$e.mkv"; done
-curl -sf -X POST $BASE/Library/Refresh "${A[@]}" >/dev/null
-for _ in $(seq 60); do
-  [ -n "$(sent tok-admin | grep -c 'Neuer Film' | grep -v '^0$')" ] && [ -n "$(sent tok-viewer)" ] && [ -n "$(sent tok-admin | grep 'neue Folgen')" ] && break
-  sleep 2
-done
-sent tok-admin | grep 'Neuer Film' | py 'b=json.loads(d["body"]); assert d["message"]=="Testfilm (2020)" and b["type"]=="movie" and len(b["id"])==32, d' || fail "new movie to admin"
-sent tok-admin | grep 'neue Folgen' | py 'b=json.loads(d["body"]); assert d["title"]=="2 neue Folgen: Testserie" and d["categoryId"]=="episode" and b["type"]=="episode" and b["seasonIndex"]==1, d' || fail "new episodes to admin"
-sent tok-viewer | py 'assert d["title"]=="Now here: Test Movie", d' || fail "awaited title to viewer"
-[ -z "$(sent tok-viewer | grep 'New movie')" ] || fail "viewer told twice about the awaited film"
-[ -z "$(sent tok-viewer | grep -i 'episode')" ] || fail "viewer told about a show it does not follow"
-get /StealthFin/v1/notifications/mine/awaited "${U[@]}" | py 'assert [a["tmdbId"] for a in d]==[1399], d' || fail "awaited title kept"
-pass "new items: film, season grouped, awaited title instead of new film, follow respected"
-
-: > "$FCMLOG"
-curl -s -o /dev/null -X POST $BASE/Users/AuthenticateByName -H "$H" -H "Authorization: $(auth dev-x)" -d '{"Username":"viewer","Pw":"wrong"}'
-for _ in $(seq 10); do [ -n "$(sent tok-admin)" ] && break; sleep 1; done
-sent tok-admin | py 'assert d["title"]=="Anmeldung fehlgeschlagen" and d["channelId"]=="account", d' || fail "sign-in failed alert"
-[ -z "$(sent tok-viewer)" ] || fail "admin alert reached a viewer"
-pass "admin alerts: failed sign-in to administrators only"
 
 # --- Account deleted ----------------------------------------------------------
 curl -sf -X DELETE $BASE/Users/$VIEWERID "${A[@]}" >/dev/null

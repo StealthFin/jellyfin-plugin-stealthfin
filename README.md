@@ -3,17 +3,20 @@
 Jellyfin server plugin for the StealthFin app. It replaces the Streamyfin plugin
 the app used before; the routes keep the same shape under `/StealthFin`.
 
-## What it does (0.12.0)
+## What it does (0.13.0)
 
-- **App settings:** a form in the dashboard offers every simple app setting
+- **App settings:** a form in the dashboard offers the app settings the app
+  reads (0.13.0 took out the others),
   with three choices: *App-Standard* (the plugin says nothing; the app's own
   default or the user's choice holds), *Vorgabe* (applied once, the user may
   change it; applied again when the default here changes) and *Fest* (always
   applies, the user cannot change it). Settings the form does not offer stay
   in a JSON box. Stored as before: setting key → `{ "locked": bool, "value": … }`,
-  plus blocks such as `seerr`. Without the plugin the app keeps its own
+  plus further blocks. Without the plugin the app keeps its own
   settings. Keys that look like credentials (api key, password, secret, token)
-  only reach administrators.
+  only reach administrators. Values stored earlier for keys the form no longer
+  offers appear in the JSON box and stay harmless: the app ignores keys it does
+  not know.
 - **Pause rewind (0.10.0):** app setting `pauseRewindTime` (seconds the player jumps
   back after a pause, as text: `"0"` off, `"3"`, `"5"`, `"10"`, `"15"`; app default `"0"`),
   offered in the form next to the skip lengths.
@@ -35,11 +38,6 @@ the app used before; the routes keep the same shape under `/StealthFin`.
   With «Eingebaute Startseite verwenden» on, nothing is sent and the app builds
   its own home; off (default), the rows go out as the locked setting `home` (`{ sections: [...] }`). The old Streamyfin
   settings are not imported.
-- **Language lists of the library filters:** favorites (listed first, in this
-  order) and hidden languages (left out), as language codes; one list for the
-  audio and the subtitle filter. Served as the locked settings
-  `languageFavorites` and `languageHidden`. The app lists only languages that
-  occur in the library, once per language, named in the app's language.
 - **Dashboard page:** built like the app's settings (same categories, groups,
   order and wording), in the app's colors; entry in the dashboard sidebar.
   The plugin carries the StealthFin logo as its plugin image.
@@ -47,9 +45,6 @@ the app used before; the routes keep the same shape under `/StealthFin`.
   settings a user changed in the app (key to value), so every device of the
   account shows them. PUT merges `values` and drops the keys in `remove`;
   credential-like keys are refused.
-- **Push devices:** the app registers its push token per device. One install
-  belongs to one account at a time.
-- **Notification choices and awaited titles:** stored per account.
 - **Badge:** `GET /StealthFin/ClientIcon` serves the app's badge, which the app
   names as its `IconUrl`, so the dashboard shows the StealthFin logo.
 
@@ -72,34 +67,8 @@ the app used before; the routes keep the same shape under `/StealthFin`.
   parallelism (1 up to half the logical cores of the server) and the pause per item are set in the dashboard.
   Progress is kept in `<data>/StealthFin/prerender-state.json`. Cache files of
   the older size list (0.7 and 0.8) stay in the server's cache until it cleans it.
-- **Dynamic range for the library filter (0.8.0):**
-  `GET /StealthFin/v1/library/video-ranges?parentId=<library id>` (repeat
-  `parentId` or separate ids with commas, at most 50) lists the films and
-  episodes below those libraries that the caller may see, each with the range
-  of its first video stream: `SDR`, `HDR10`, `HDR10Plus`, `HLG` or `DV` (every
-  valid Dolby Vision variant; Dolby Vision the server marks out of spec,
-  `DOVIInvalid`, counts as its base layer, the way the server plays it). The range is the server's own `VideoRangeType`; the
-  streams come from one database query (per-item stream queries if the server
-  does not offer its database context). Items the server has not probed yet
-  are left out, so are libraries the caller cannot see. Answer:
-  `{ "version": 1, "kinds": [...], "libraries": [ids], "items": [[id, kind], ...] }`,
-  ids as 32 hex digits; header `Server-Timing` gives the time it took.
-- **Push (Firebase Cloud Messaging, Android):** with the service account of the
-  app's Firebase project set in the dashboard, the plugin sends
-  - new films and episodes, once the library is quiet for a while
-    (default 120 s); a season comes as one notification; episodes only of
-    followed shows (favourite or started, as the person chose; both off: all);
-    muted libraries and shows are left out;
-  - titles a person waited for, as their own notification (told after a pause);
-  - to administrators: account locked, failed sign-in, someone came online,
-    someone started playing, failed task, plugin installed/updated/removed
-    (never about their own sessions).
-  Messages are data-only (title, message, body, channelId, categoryId), in
-  German or English by the device's language. Tokens Firebase no longer knows
-  are forgotten.
-
-Not in this version: the Seerr events (`seerrRequests`, `seerrPending`) and
-pushes to iOS (StealthFin has no Firebase on iOS).
+Pushes, the notification choices, awaited titles, the dynamic-range route and the
+language lists were taken out in 0.13.0: the app does not use them.
 
 Data lives in `<config>/plugins/configurations/StealthFin/<userId>.json` and is
 deleted together with the account.
@@ -113,23 +82,15 @@ token's account. Answers are camelCase JSON.
 |---|---|---|
 | GET | `/StealthFin/ClientIcon` | App badge (PNG), no sign-in |
 | GET | `/StealthFin/v1/config/resolved` | Settings for the caller |
+| GET/PUT | `/StealthFin/v1/settings/mine` | The account's own settings, for all its devices |
 | GET | `/StealthFin/config` | `{ "settings": … }`, for older apps |
-| POST | `/StealthFin/device` | `{ token, deviceId, language, serverUrl, capabilities }` |
-| DELETE | `/StealthFin/device/{deviceId}` | Forget a device (sign out) |
-| GET/PUT | `/StealthFin/v1/notifications/mine` | Read / replace events, muted libraries, follow |
-| POST/DELETE | `/StealthFin/v1/notifications/mine/pause` | `{ "hours": 8 }` or `null`; lift |
-| POST/DELETE | `/StealthFin/v1/notifications/mine/shows/{seriesId}/mute` | Mute / unmute a show |
-| GET/POST | `/StealthFin/v1/notifications/mine/awaited` | List / add `{ mediaType, tmdbId, title, … }` |
-| DELETE | `/StealthFin/v1/notifications/mine/awaited/{movie\|tv}/{tmdbId}` | Stop waiting |
-| GET | `/StealthFin/v1/library/video-ranges?parentId=…` | `{ version, kinds, libraries, items: [[id, kind]] }` for the library filter |
-| POST | `/StealthFin/v1/notifications/mine/test` | Test push to the caller's devices (`{ "reached": n }`, 409 without service account) |
 
 ## Build and test
 
 ```bash
 dotnet build Jellyfin.Plugin.StealthFin -c Release
 dotnet test test/Jellyfin.Plugin.StealthFin.Tests   # unit tests
-test/e2e.sh /tmp/sf-e2e        # throwaway Jellyfin 12.4 in Docker, fake FCM on the host
+test/e2e.sh /tmp/sf-e2e        # throwaway Jellyfin 12.4 in Docker
 test/e2e-prerender.sh <url> <cache-dir> <media-dir>   # image cache hits, on a throwaway server (see the script header)
 ```
 

@@ -7,8 +7,6 @@ using Jellyfin.Data;
 using Jellyfin.Database.Implementations.Entities;
 using Jellyfin.Database.Implementations.Enums;
 using Jellyfin.Plugin.StealthFin.Configuration;
-using Jellyfin.Plugin.StealthFin.Library;
-using Jellyfin.Plugin.StealthFin.Push;
 using Jellyfin.Plugin.StealthFin.Store;
 using MediaBrowser.Controller.Library;
 using Microsoft.AspNetCore.Authorization;
@@ -25,26 +23,6 @@ namespace Jellyfin.Plugin.StealthFin.Api;
 [Route("StealthFin")]
 public partial class StealthFinController : ControllerBase
 {
-    private const int MostDevices = 20;
-    private const int LongestToken = 4096;
-    private const int MostAwaited = 1000;
-    private const int LongestTitle = 300;
-    private const double LongestPauseHours = 24 * 365;
-
-    /// <summary>The events the app can switch, by family. Admin events only reach administrators.</summary>
-    private static readonly (string Key, string Family, bool AdminOnly)[] Events =
-    {
-        ("itemAdded", "new-content", false),
-        ("awaitedTitle", "new-content", false),
-        ("seerrRequests", "requests", false),
-        ("seerrPending", "requests", true),
-        ("userLockedOut", "account", true),
-        ("signInFailed", "account", true),
-        ("sessionStarted", "server-alerts", true),
-        ("playbackStarted", "server-alerts", true),
-        ("taskFailed", "server-alerts", true),
-        ("pluginChanged", "server-alerts", true),
-    };
 
     private static readonly JsonSerializerOptions OutJson = new() { WriteIndented = false };
 
@@ -52,12 +30,8 @@ public partial class StealthFinController : ControllerBase
     private readonly IUserManager _userManager;
     private readonly ILibraryManager _libraryManager;
     private readonly ILogger<StealthFinController> _logger;
-    private readonly Notifier _notifier;
-    private readonly VideoRanges _videoRanges;
 
     public StealthFinController(
-        Notifier notifier,
-        VideoRanges videoRanges,
         UserStore store,
         IUserManager userManager,
         ILibraryManager libraryManager,
@@ -67,8 +41,6 @@ public partial class StealthFinController : ControllerBase
         _userManager = userManager;
         _libraryManager = libraryManager;
         _logger = logger;
-        _notifier = notifier;
-        _videoRanges = videoRanges;
     }
 
     // ---- Badge -------------------------------------------------------------
@@ -207,377 +179,6 @@ public partial class StealthFinController : ControllerBase
     [GeneratedRegex("^[A-Za-z][A-Za-z0-9_]{0,63}$")]
     private static partial Regex SettingKey();
 
-    // ---- Push devices ------------------------------------------------------
-
-    /// <summary>Registers (or refreshes) this device's push token.</summary>
-    [HttpPost("device")]
-    [Authorize]
-    public ActionResult RegisterDevice([FromBody] DeviceRegistration registration)
-    {
-        if (Caller() is not User user)
-        {
-            return Unauthorized();
-        }
-
-        var token = registration.Token?.Trim();
-        var deviceId = registration.DeviceId?.Trim();
-        if (string.IsNullOrEmpty(token) || token.Length > LongestToken
-            || string.IsNullOrEmpty(deviceId) || deviceId.Length > 200)
-        {
-            return BadRequest();
-        }
-
-        _store.Write(user.Id, d =>
-        {
-            // A token belongs to one install: whoever registers it last owns it.
-            d.Devices.RemoveAll(x => x.DeviceId == deviceId || x.Token == token);
-            d.Devices.Add(new PushDevice
-            {
-                DeviceId = deviceId,
-                Token = token,
-                Language = Clip(registration.Language, 35),
-                ServerUrl = SafeUrl(registration.ServerUrl),
-                Channels = registration.Capabilities?.Channels ?? 0,
-                Categories = registration.Capabilities?.Categories ?? 0,
-                Updated = DateTime.UtcNow,
-            });
-            if (d.Devices.Count > MostDevices)
-            {
-                d.Devices = d.Devices.OrderByDescending(x => x.Updated).Take(MostDevices).ToList();
-            }
-
-            return 0;
-        });
-
-        // The same install signed in on another account here gets no more pushes there.
-        foreach (var other in _userManager.GetUsersIds().Where(id => !id.Equals(user.Id)))
-        {
-            _store.WriteIfExists(other, d => d.Devices.RemoveAll(x => x.DeviceId == deviceId || x.Token == token));
-        }
-
-        return NoContent();
-    }
-
-    /// <summary>Forgets a device (sign out).</summary>
-    [HttpDelete("device/{deviceId}")]
-    [Authorize]
-    public ActionResult DeleteDevice([FromRoute] string deviceId)
-    {
-        if (Caller() is not User user)
-        {
-            return Unauthorized();
-        }
-
-        _store.Write(user.Id, d => d.Devices.RemoveAll(x => x.DeviceId == deviceId));
-        return NoContent();
-    }
-
-    // ---- Notification choices ---------------------------------------------
-
-    [HttpGet("v1/notifications/mine")]
-    [Authorize]
-    public ActionResult GetMine()
-    {
-        if (Caller() is not User user)
-        {
-            return Unauthorized();
-        }
-
-        return Json(Describe(user, _store.Read(user.Id, d => d.Choices)));
-    }
-
-    /// <summary>Replaces the events, muted libraries and follow choice.</summary>
-    [HttpPut("v1/notifications/mine")]
-    [Authorize]
-    public ActionResult SetMine([FromBody] MyNotificationsUpdate update)
-    {
-        if (Caller() is not User user)
-        {
-            return Unauthorized();
-        }
-
-        var known = EventsFor(user).Select(e => e.Key).ToHashSet();
-        var libraries = LibrariesOf(user).Select(l => l.Id).ToHashSet();
-        var choices = _store.Write(user.Id, d =>
-        {
-            if (update.Events is not null)
-            {
-                d.Choices.Events = update.Events
-                    .Where(e => known.Contains(e.Key))
-                    .ToDictionary(e => e.Key, e => e.Value);
-            }
-
-            if (update.MutedLibraries is not null)
-            {
-                d.Choices.MutedLibraries = update.MutedLibraries
-                    .Select(NormalId)
-                    .Where(id => id is not null && libraries.Contains(id))
-                    .Select(id => id!)
-                    .Distinct()
-                    .ToList();
-            }
-
-            if (update.Follow is not null)
-            {
-                d.Choices.Follow = update.Follow;
-            }
-
-            return d.Choices;
-        });
-        return Json(Describe(user, choices));
-    }
-
-    [HttpPost("v1/notifications/mine/pause")]
-    [Authorize]
-    public ActionResult PauseMine([FromBody] PauseRequest request)
-    {
-        if (Caller() is not User user)
-        {
-            return Unauthorized();
-        }
-
-        if (request.Hours is double h && (double.IsNaN(h) || h <= 0 || h > LongestPauseHours))
-        {
-            return BadRequest();
-        }
-
-        var choices = _store.Write(user.Id, d =>
-        {
-            d.Choices.Pause = new Pause
-            {
-                Until = request.Hours is double hours ? DateTime.UtcNow.AddHours(hours) : null,
-            };
-            return d.Choices;
-        });
-        return Json(Describe(user, choices));
-    }
-
-    [HttpDelete("v1/notifications/mine/pause")]
-    [Authorize]
-    public ActionResult ResumeMine()
-    {
-        if (Caller() is not User user)
-        {
-            return Unauthorized();
-        }
-
-        var choices = _store.Write(user.Id, d =>
-        {
-            d.Choices.Pause = null;
-            return d.Choices;
-        });
-        return Json(Describe(user, choices));
-    }
-
-    [HttpPost("v1/notifications/mine/shows/{seriesId}/mute")]
-    [Authorize]
-    public ActionResult MuteShow([FromRoute] string seriesId)
-    {
-        if (Caller() is not User user)
-        {
-            return Unauthorized();
-        }
-
-        if (NormalId(seriesId) is not string id)
-        {
-            return BadRequest();
-        }
-
-        var choices = _store.Write(user.Id, d =>
-        {
-            if (!d.Choices.MutedShows.Contains(id))
-            {
-                d.Choices.MutedShows.Add(id);
-            }
-
-            return d.Choices;
-        });
-        return Json(Describe(user, choices));
-    }
-
-    [HttpDelete("v1/notifications/mine/shows/{seriesId}/mute")]
-    [Authorize]
-    public ActionResult UnmuteShow([FromRoute] string seriesId)
-    {
-        if (Caller() is not User user)
-        {
-            return Unauthorized();
-        }
-
-        if (NormalId(seriesId) is not string id)
-        {
-            return BadRequest();
-        }
-
-        var choices = _store.Write(user.Id, d =>
-        {
-            d.Choices.MutedShows.Remove(id);
-            return d.Choices;
-        });
-        return Json(Describe(user, choices));
-    }
-
-    /// <summary>
-    /// Sends a test notification to the caller's devices, whatever their
-    /// choices. Answers how many devices it reached; 409 when no Firebase
-    /// service account is set.
-    /// </summary>
-    [HttpPost("v1/notifications/mine/test")]
-    [Authorize]
-    public async Task<ActionResult> TestPush()
-    {
-        if (Caller() is not User user)
-        {
-            return Unauthorized();
-        }
-
-        if (!FcmClient.IsConfigured)
-        {
-            return Conflict();
-        }
-
-        var reached = await _notifier.SendAsync(
-            user.Id,
-            "test",
-            lang => new Note(PushTexts.Get(lang, "test"), PushTexts.Get(lang, "testBody"), "new-content", "general", new Dictionary<string, object?>()),
-            ignoreChoices: true).ConfigureAwait(false);
-        return Json(new { reached });
-    }
-
-    // ---- Awaited titles ----------------------------------------------------
-
-    [HttpGet("v1/notifications/mine/awaited")]
-    [Authorize]
-    public ActionResult GetAwaited()
-    {
-        if (Caller() is not User user)
-        {
-            return Unauthorized();
-        }
-
-        return Json(_store.Read(user.Id, d => d.Awaited.ToList()));
-    }
-
-    [HttpPost("v1/notifications/mine/awaited")]
-    [Authorize]
-    public ActionResult AddAwaited([FromBody] AwaitTitleRequest request)
-    {
-        if (Caller() is not User user)
-        {
-            return Unauthorized();
-        }
-
-        var title = request.Title?.Trim();
-        if (request.MediaType is not ("movie" or "tv") || request.TmdbId <= 0
-            || string.IsNullOrEmpty(title) || title.Length > LongestTitle)
-        {
-            return BadRequest();
-        }
-
-        var full = false;
-        var list = _store.Write(user.Id, d =>
-        {
-            if (!d.Awaited.Any(a => a.MediaType == request.MediaType && a.TmdbId == request.TmdbId))
-            {
-                if (d.Awaited.Count >= MostAwaited)
-                {
-                    full = true;
-                }
-                else
-                {
-                    d.Awaited.Add(new AwaitedTitle
-                    {
-                        MediaType = request.MediaType,
-                        TmdbId = request.TmdbId,
-                        TvdbId = request.TvdbId,
-                        Title = title,
-                        Year = request.Year,
-                        AddedAt = DateTime.UtcNow,
-                    });
-                }
-            }
-
-            return d.Awaited.ToList();
-        });
-        return full ? BadRequest() : Json(list);
-    }
-
-    [HttpDelete("v1/notifications/mine/awaited/{mediaType}/{tmdbId:int}")]
-    [Authorize]
-    public ActionResult RemoveAwaited([FromRoute] string mediaType, [FromRoute] int tmdbId)
-    {
-        if (Caller() is not User user)
-        {
-            return Unauthorized();
-        }
-
-        var list = _store.Write(user.Id, d =>
-        {
-            d.Awaited.RemoveAll(a => a.MediaType == mediaType && a.TmdbId == tmdbId);
-            return d.Awaited.ToList();
-        });
-        return Json(list);
-    }
-
-    // ---- Library filter: dynamic range -------------------------------------
-
-    private const int MostLibraries = 50;
-
-    /// <summary>
-    /// The dynamic range of every film and episode below the given libraries
-    /// (<c>parentId</c>, repeated or comma separated) that the caller may see:
-    /// <c>{ "version": 1, "kinds": [...], "libraries": [ids], "items": [[id, kind], ...] }</c>,
-    /// kind one of SDR, HDR10, HDR10Plus, HLG, DV. Ids in the server's
-    /// spelling (32 hex digits). Items without a known range are left out,
-    /// libraries the caller cannot see too.
-    /// </summary>
-    [HttpGet("v1/library/video-ranges")]
-    [Authorize]
-    public ActionResult GetVideoRanges([FromQuery] string[] parentId)
-    {
-        if (Caller() is not User user)
-        {
-            return Unauthorized();
-        }
-
-        var ids = new List<Guid>();
-        foreach (var part in parentId.SelectMany(p => p.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)))
-        {
-            if (!Guid.TryParse(part, out var id) || id == Guid.Empty)
-            {
-                return BadRequest("bad parentId");
-            }
-
-            if (!ids.Contains(id))
-            {
-                ids.Add(id);
-            }
-        }
-
-        if (ids.Count == 0 || ids.Count > MostLibraries)
-        {
-            return BadRequest("parentId: 1 to " + MostLibraries + " ids");
-        }
-
-        var result = _videoRanges.For(user, ids);
-        var items = new JsonArray();
-        foreach (var (id, kind) in result.Items)
-        {
-            items.Add(new JsonArray(id.ToString("N"), kind));
-        }
-
-        Response.Headers["Server-Timing"] = FormattableString.Invariant(
-            $"ranges;dur={result.Milliseconds:0.0};desc=\"{result.Source}\"");
-        Response.Headers.CacheControl = "private, no-cache";
-        return Json(new JsonObject
-        {
-            ["version"] = 1,
-            ["kinds"] = new JsonArray(VideoRanges.KindNames.Select(k => (JsonNode?)k).ToArray()),
-            ["libraries"] = new JsonArray(result.Libraries.Select(l => (JsonNode?)l.ToString("N")).ToArray()),
-            ["items"] = items,
-        });
-    }
-
     // ---- Helpers -----------------------------------------------------------
 
     private User? Caller() =>
@@ -628,10 +229,6 @@ public partial class StealthFinController : ControllerBase
                 ["value"] = names,
             };
         }
-
-        // The language lists of the library filters: set on the page, locked.
-        AddLockedList(settings, "languageFavorites", Plugin.Instance?.Configuration.LanguageFavorites);
-        AddLockedList(settings, "languageHidden", Plugin.Instance?.Configuration.LanguageHidden);
 
         // Libraries whose pages show no "Play" and "Shuffle" buttons in the app.
         AddLockedList(settings, "libraryPlayHidden", Plugin.Instance?.Configuration.LibraryPlayHidden);
@@ -849,12 +446,6 @@ public partial class StealthFinController : ControllerBase
     [GeneratedRegex("api_?key|password|secret|token|credential", RegexOptions.IgnoreCase)]
     private static partial Regex SecretKey();
 
-    private static IEnumerable<(string Key, string Family)> EventsFor(User user)
-    {
-        var admin = IsAdmin(user);
-        return Events.Where(e => admin || !e.AdminOnly).Select(e => (e.Key, e.Family));
-    }
-
     /// <summary>The libraries the user sees as (id, name, collection type), without those kept off the home.</summary>
     private List<(string Id, string Name, string Type)> LibrariesOf(User user, string[]? excluded) =>
         _libraryManager.GetUserRootFolder()
@@ -865,44 +456,6 @@ public partial class StealthFinController : ControllerBase
                 f.Name,
                 f is MediaBrowser.Controller.Entities.ICollectionFolder c ? (c.CollectionType?.ToString() ?? string.Empty).ToLowerInvariant() : string.Empty))
             .ToList();
-
-    private List<NamedRef> LibrariesOf(User user) =>
-        _libraryManager.GetUserRootFolder()
-            .GetChildren(user, true)
-            .Where(f => f is not MediaBrowser.Controller.Entities.ICollectionFolder { CollectionType: Jellyfin.Data.Enums.CollectionType.playlists })
-            .Select(f => new NamedRef { Id = f.Id.ToString("N"), Name = f.Name })
-            .ToList();
-
-    private MyNotifications Describe(User user, StoredChoices choices)
-    {
-        var pause = choices.Pause is { Until: DateTime until } && until <= DateTime.UtcNow ? null : choices.Pause;
-        return new MyNotifications
-        {
-            Pause = pause,
-            Events = EventsFor(user)
-                .Select(e => new MyEvent
-                {
-                    Key = e.Key,
-                    Family = e.Family,
-                    Enabled = !choices.Events.TryGetValue(e.Key, out var on) || on,
-                })
-                .ToList(),
-            Libraries = LibrariesOf(user)
-                .Select(l => new MyLibrary { Id = l.Id, Name = l.Name, Enabled = !choices.MutedLibraries.Contains(l.Id) })
-                .ToList(),
-            Follow = choices.Follow,
-            MutedShows = choices.MutedShows
-                .Select(id => new NamedRef
-                {
-                    Id = id,
-                    Name = Guid.TryParse(id, out var g) ? _libraryManager.GetItemById(g)?.Name ?? id : id,
-                })
-                .ToList(),
-        };
-    }
-
-    private static string? NormalId(string? id) =>
-        Guid.TryParse(id, out var g) && g != Guid.Empty ? g.ToString("N") : null;
 
     private static string? Clip(string? value, int max) =>
         string.IsNullOrWhiteSpace(value) ? null : value.Trim()[..Math.Min(value.Trim().Length, max)];
