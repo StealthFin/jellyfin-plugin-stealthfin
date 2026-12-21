@@ -17,6 +17,9 @@ the app used before; the routes keep the same shape under `/StealthFin`.
   only reach administrators. Values stored earlier for keys the form no longer
   offers appear in the JSON box and stay harmless: the app ignores keys it does
   not know.
+- **Detail poster (0.15.0):** app setting `detailPoster` (`true`: detail pages also show the
+  poster, in the designs that have one; app default `false`), offered in the form under Aussehen.
+  Served like the other settings, left out while unset.
 - **Episode image (0.14.0):** app setting `episodeImage` (`"series"`: the series image, poster in
   portrait and landscape image in landscape; `"episode"`: the episode still; app default `"series"`),
   offered in the form under Aussehen. Served like the other settings, left out while unset.
