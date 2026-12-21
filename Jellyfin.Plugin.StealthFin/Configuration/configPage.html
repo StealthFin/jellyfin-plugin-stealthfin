@@ -214,7 +214,6 @@
             ["showCustomMenuLinks", "Benutzerdefinierte Menülinks anzeigen", "bool", null, null, "Zeigt die benutzerdefinierten Links an, die dein Server-Administrator in der Web-Konfiguration hinterlegt hat.", ""],
             ["showHomeTitles", "Titel unter den Bildern", "bool", null, null, "", ""],
             ["hideWatchedInRecent", "Gesehenes bei «Kürzlich erschienen» ausblenden", "bool", null, null, "", ""],
-            ["recentlyReleasedMaxDays", "«Kürzlich erschienen»: nur die letzten Tage", "number", null, null, "Zeigt in «Kürzlich erschienen in …» nur Titel, die in so vielen Tagen erschienen sind. «Neu in …» zeigt gleich viele Titel (mindestens 10). Vorgabe 90.", "Tage"],
             ["showUpcomingOnHome", "Kommende Episoden auf der Startseite", "bool", null, null, "Fügt der Startseite eine Zeile mit den Episoden hinzu, die bald in deinen Serienbibliotheken ausgestrahlt werden.", ""],
             ["useEpisodeImagesForNextUp", "Episodenbilder bei „Weiterschauen & Als Nächstes“", "bool", null, null, "Zeigt in den Zeilen „Als Nächstes“ und „Weiterschauen“ das Vorschaubild der jeweiligen Episode statt des Serienbilds.", ""],
             ["showSeriesPosterOnEpisode", "Serienposter bei Episoden anzeigen", "bool", null, null, "", ""],
@@ -619,7 +618,7 @@
             (isItems ? f('Sortierung', 'SortBy', sel('SortBy', SORTS, r.SortBy || '')) : '') +
             (isItems ? f('Reihenfolge', 'SortOrder', sel('SortOrder', ORDERS, r.SortOrder || 'Descending')) : '') +
             (isItems ? f('Filter', 'Filter', sel('Filter', FILTERS, r.Filter || '')) : '') +
-            (isLib ? '' : f('Höchstens (0 = App-Standard)', 'Limit', '<input class="sf-in" type="number" min="0" data-hr="' + i + '" data-k="Limit" value="' + (r.Limit || 0) + '" />')) +
+            (isLib ? '' : f('Höchstens (0 = App-Standard; bei «Kürzlich erschienen» die Anzahl Titel)', 'Limit', '<input class="sf-in" type="number" min="0" data-hr="' + i + '" data-k="Limit" value="' + (r.Limit || 0) + '" />')) +
             f('Darstellung', 'Orientation', sel('Orientation', ORIENTS, r.Orientation || 'vertical')) +
             '</div></div>';
         }).join('') : '<p class="sf-hint" style="padding:.8em 1em">Keine Reihen. «Reihe hinzufügen» oder die Vorlage verwenden.</p>';
