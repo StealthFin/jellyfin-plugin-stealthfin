@@ -10,7 +10,7 @@ NAME=stealthfin-plugin-e2e
 PORT=18097
 BASE=http://127.0.0.1:$PORT
 HERE=$(cd "$(dirname "$0")/.." && pwd)
-VER=0.6.0.0
+VER=$(sed -n "s:.*<AssemblyVersion>\(.*\)</AssemblyVersion>.*:\1:p" "$HERE/Jellyfin.Plugin.StealthFin/Jellyfin.Plugin.StealthFin.csproj")
 PID=46863e4a-e2cb-4063-84ab-dc7afed43029
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
