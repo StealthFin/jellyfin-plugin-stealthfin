@@ -3,7 +3,7 @@
 Jellyfin server plugin for the StealthFin app. It replaces the Streamyfin plugin
 the app used before; the routes keep the same shape under `/StealthFin`.
 
-## What it does (0.13.0)
+## What it does (0.14.0)
 
 - **App settings:** a form in the dashboard offers the app settings the app
   reads (0.13.0 took out the others),
@@ -17,6 +17,9 @@ the app used before; the routes keep the same shape under `/StealthFin`.
   only reach administrators. Values stored earlier for keys the form no longer
   offers appear in the JSON box and stay harmless: the app ignores keys it does
   not know.
+- **Episode image (0.14.0):** app setting `episodeImage` (`"series"`: the series image, poster in
+  portrait and landscape image in landscape; `"episode"`: the episode still; app default `"series"`),
+  offered in the form under Aussehen. Served like the other settings, left out while unset.
 - **Pause rewind (0.10.0):** app setting `pauseRewindTime` (seconds the player jumps
   back after a pause, as text: `"0"` off, `"3"`, `"5"`, `"10"`, `"15"`; app default `"0"`),
   offered in the form next to the skip lengths.
