@@ -10,8 +10,8 @@ namespace Jellyfin.Plugin.StealthFin;
 
 /// <summary>
 /// StealthFin: the server side of the StealthFin app. Serves the settings the
-/// administrator sets for the app, keeps each person's notification choices
-/// and push devices, and the badge the dashboard shows for the app.
+/// administrator sets for the app, keeps each person's own settings
+/// and pre-renders images, and serves the badge the dashboard shows for the app.
 /// </summary>
 public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
 {
@@ -32,7 +32,7 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
     public override Guid Id => PluginId;
 
     public override string Description =>
-        "Server side of the StealthFin app: app settings, notification choices, push devices.";
+        "Server side of the StealthFin app: app settings and image pre-rendering.";
 
     public IEnumerable<PluginPageInfo> GetPages()
     {
