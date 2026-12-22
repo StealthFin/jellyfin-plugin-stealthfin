@@ -6,8 +6,8 @@ set -euo pipefail
 
 WORK=${1:?work dir}
 IMAGE=${2:-jellyfin/jellyfin:12.4}
-NAME=stealthfin-plugin-e2e
-PORT=18097
+NAME=${E2E_NAME:-stealthfin-plugin-e2e}
+PORT=${E2E_PORT:-18097}
 BASE=http://127.0.0.1:$PORT
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 VER=$(sed -n "s:.*<AssemblyVersion>\(.*\)</AssemblyVersion>.*:\1:p" "$HERE/Jellyfin.Plugin.StealthFin/Jellyfin.Plugin.StealthFin.csproj")
@@ -77,6 +77,12 @@ get /StealthFin/v1/config/resolved "${U[@]}" | py 'assert d["episodeImage"]=={"l
 get /StealthFin/v1/config/resolved "${U[@]}" | py 'assert d["detailPoster"]=={"locked":False,"value":True}, d' || fail "detailPoster not in config/resolved"
 get /StealthFin/v1/config/resolved "${U[@]}" | py 'assert d["homeHideWatched"]=={"locked":True,"value":False}, d' || fail "homeHideWatched not in config/resolved"
 get /StealthFin/v1/config/resolved "${U[@]}" | py 'assert d["startTimeout"]=={"locked":True,"value":20} and d["themeMusicHome"]=={"locked":False,"value":False} and d["themeMusicDetail"]=={"locked":True,"value":True} and d["themeMusicVolume"]=={"locked":False,"value":45}, d' || fail "startTimeout or theme music not in config/resolved"
+SEERR='{"seerr":{"enabled":{"locked":true,"value":true},"serverUrl":{"locked":true,"value":"https://wunsch.example.org"},"moderation":{"locked":true,"value":false},"showTab":{"locked":false,"value":true},"apiKey":"abc","autoLogin":true}}'
+echo "$CONF" | python3 -c "import json,sys;c=json.load(sys.stdin);c['SettingsJson']=sys.argv[1];print(json.dumps(c))" "$SEERR" |
+  curl -sf -X POST $BASE/Plugins/$PID/Configuration -H "$H" "${A[@]}" -d @- >/dev/null
+get /StealthFin/v1/config/resolved "${U[@]}" | py 's=d["seerr"]; assert "apiKey" not in s and {k:s[k] for k in ("enabled","serverUrl","moderation","showTab")}=={"enabled":{"locked":True,"value":True},"serverUrl":{"locked":True,"value":"https://wunsch.example.org"},"moderation":{"locked":True,"value":False},"showTab":{"locked":False,"value":True}}, d' || fail "seerr block: viewer gets four fields, no apiKey"
+get /StealthFin/v1/config/resolved "${A[@]}" | py 'assert d["seerr"]["apiKey"]=="abc" and d["seerr"]["autoLogin"] is True and d["seerr"]["enabled"]["value"] is True, d' || fail "seerr block: admin keeps old keys"
+pass "seerr block: four fields for users, old keys only for admins"
 echo "$CONF" | python3 -c "import json,sys;c=json.load(sys.stdin);assert c['HomeExcludedLibrariesLocked'] and c['LibraryPlayHiddenLocked'];c['HomeExcludedLibraries']=['Movies'];c['LibraryPlayHidden']=['Movies'];c['LibraryPlayHiddenLocked']=False;print(json.dumps(c))" |
   curl -sf -X POST $BASE/Plugins/$PID/Configuration -H "$H" "${A[@]}" -d @- >/dev/null
 get /StealthFin/v1/config/resolved "${U[@]}" | py 'assert d["homeExcludedLibraries"]=={"locked":True,"value":["Movies"]} and d["libraryPlayHidden"]=={"locked":False,"value":["Movies"]}, d' || fail "library lists: locked or default"

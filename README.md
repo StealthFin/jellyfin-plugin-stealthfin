@@ -17,6 +17,17 @@ the app used before; the routes keep the same shape under `/StealthFin`.
   only reach administrators. Values stored earlier for keys the form no longer
   offers appear in the JSON box and stay harmless: the app ignores keys it does
   not know.
+- **Wish list (0.18.0):** app setting block `seerr` for the Seerr wish list (Seerr 3.4.0 or later), set in the
+  dashboard section Wunschliste. Every field is `{ "locked": bool, "value": … }`: `enabled` (bool, default
+  `false`), `serverUrl` (http or https address, default empty; the form trims blanks and a closing slash and
+  checks the format) and `moderation` (bool, default `false`; the user also needs the right in Seerr itself),
+  all written locked; `showTab` (bool, app default `true`) with *App-Standard*, *Vorgabe* or *Fest*. There is no
+  API key field: every user signs in with their server account. Keys already stored in the block (such as
+  `apiKey` or `autoLogin`) stay in the JSON box and are saved again unchanged; like all credential-like keys they
+  only reach administrators, so `config/resolved` gives other users just the four fields. The three fixed fields
+  are written when the wish list is on, an address or moderation is set, or the block already had them (so
+  switching off is saved); otherwise the block is left out and the app keeps its own settings. The plugin has no
+  per-group or per-account defaults: «Vorgabe» is the one default for all users.
 - **Start time (0.17.0):** app setting `startTimeout` (whole seconds from play to the first picture before the
   app gives up, `10` to `300`; app default `60`), offered in the form under Wiedergabe & Steuerung.
 - **Theme music (0.17.0):** app settings `themeMusicHome` and `themeMusicDetail` (`true`/`false`, app default
