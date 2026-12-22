@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # End-to-end test of the StealthFin plugin against a throwaway Jellyfin in Docker.
 # Usage: test/e2e.sh <work-dir> [image]
+# E2E_DOCKER_ARGS="--device /dev/dri" E2E_HARDWARE=qsv also tests the chip of the host.
 # Creates a fresh server with two test accounts; touches nothing else.
 set -euo pipefail
 
@@ -21,7 +22,7 @@ rm -rf "$WORK" && mkdir -p "$WORK/config/plugins/StealthFin_$VER" "$WORK/media/m
 # The packed plugin (build.sh): dll, meta.json with its imagePath, logo.png.
 unzip -q "$HERE/artifacts/StealthFin_$VER.zip" -d "$WORK/config/plugins/StealthFin_$VER"
 
-docker run -d --name $NAME -p $PORT:8096 -v "$WORK/config:/config" -v "$WORK/media:/media" "$IMAGE" >/dev/null
+docker run -d --name $NAME ${E2E_DOCKER_ARGS:-} -p $PORT:8096 -v "$WORK/config:/config" -v "$WORK/media:/media" "$IMAGE" >/dev/null
 trap '[ -n "${KEEP:-}" ] || docker rm -f $NAME >/dev/null 2>&1 || true' EXIT
 
 ok=0
@@ -128,6 +129,51 @@ get /StealthFin/v1/settings/mine "${A[@]}" | py 'assert d=={"values":{}}, d' || 
 [ "$(code -X PUT $BASE/StealthFin/v1/settings/mine "${U[@]}" -H "$H" -d '{"values":{"seerrApiKey":"x"}}')" = 400 ] || fail "a credential is stored"
 [ "$(code -X PUT $BASE/StealthFin/v1/settings/mine "${U[@]}" -H "$H" -d '{"values":{"bad key":1}}')" = 400 ] || fail "a bad key is stored"
 pass "own settings: per account, merged, no credentials"
+
+if [ -n "${E2E_HARDWARE:-}" ]; then
+  get /System/Configuration/encoding "${A[@]}" | python3 -c "import json,sys;c=json.load(sys.stdin);c['HardwareAccelerationType']=sys.argv[1];c['EnableHardwareEncoding']=True;c['HardwareDecodingCodecs']=['h264','hevc'];print(json.dumps(c))" "$E2E_HARDWARE" |
+    curl -sf -X POST $BASE/System/Configuration/encoding -H "$H" "${A[@]}" -d @- >/dev/null
+fi
+
+# --- Conversion info -----------------------------------------------------------
+ROUTE=/StealthFin/v1/playback/conversion
+docker exec $NAME sh -c 'mkdir -p "/media/movies/Test -codec:v:0 film (2020)" && /usr/lib/jellyfin-ffmpeg/ffmpeg -v error -y -f lavfi -i testsrc2=size=1280x720:rate=25 -f lavfi -i sine=frequency=440 -t 1200 -c:v libx264 -preset ultrafast -c:a ac3 "/media/movies/Test -codec:v:0 film (2020)/Test -codec:v:0 film (2020).mkv"' || fail "test film"
+curl -sf -X POST $BASE/Library/Refresh "${A[@]}" >/dev/null
+FILM=
+for _ in $(seq 60); do
+  FILM=$(get "/Items?recursive=true&includeItemTypes=Movie&fields=MediaSources&userId=$VIEWERID" "${U[@]}" | py 'i=[x for x in d["Items"] if x.get("MediaSources",[{}])[0].get("MediaStreams")];print(i[0]["Id"] if i else "")')
+  [ -n "$FILM" ] && break; sleep 1
+done
+[ -n "$FILM" ] || fail "test film not in the library"
+[ "$(code "$BASE$ROUTE?playSessionId=x")" = 401 ] || fail "conversion info without token"
+[ "$(code "$BASE$ROUTE?playSessionId=x" "${U[@]}")" = 404 ] || fail "conversion info without a conversion"
+[ "$(code "$BASE$ROUTE" "${U[@]}")" = 404 ] || fail "conversion info without an id"
+# conversion <copy the picture: true or false>: starts one and sets PLAY to its id
+conversion() {
+  local info url list
+  info=$(curl -sf -X POST "$BASE/Items/$FILM/PlaybackInfo?userId=$VIEWERID" -H "$H" "${U[@]}" -d "{\"EnableDirectPlay\":false,\"EnableDirectStream\":false,\"AllowVideoStreamCopy\":$1,\"AllowAudioStreamCopy\":false,\"DeviceProfile\":{\"MaxStreamingBitrate\":200000000,\"TranscodingProfiles\":[{\"Type\":\"Video\",\"Context\":\"Streaming\",\"Protocol\":\"hls\",\"Container\":\"mp4\",\"VideoCodec\":\"h264\",\"AudioCodec\":\"aac\"}]}}")
+  PLAY=$(echo "$info" | py 'print(d["PlaySessionId"])')
+  url=$(echo "$info" | py 'print(d["MediaSources"][0]["TranscodingUrl"])')
+  list=$(curl -sf "$BASE$url" "${U[@]}" | grep -v '^#' | head -1)
+  curl -sf "$BASE${url%%/master*}/$list" "${U[@]}" -o "$WORK/list.m3u8"
+  curl -sf --max-time 60 "$BASE${url%%/master*}/$(grep -v '^#' "$WORK/list.m3u8" | head -1)" "${U[@]}" -o /dev/null || fail "no picture from the conversion"
+}
+conversion false
+SAID=$(get "$ROUTE?playSessionId=$PLAY" "${U[@]}") || fail "conversion info missing"
+echo "     $SAID"
+echo "$SAID" | EXPECT=${E2E_HARDWARE:-none} py '
+import os; e=os.environ["EXPECT"]; v,a=d["video"],d["audio"]
+# The server may decode with another interface of the same chip, such as vaapi before qsv.
+assert d["version"]==1 and not v["copied"] and v["hardware"]==e and (v["decoder"]=="software")==(e=="none"), d
+assert not a["copied"] and "aac" in a["encoder"] and a["hardware"]=="none", d' || fail "conversion info is wrong"
+case $SAID in *media*|*cache*|*Test*) fail "conversion info gives a path away" ;; esac
+[ "$(code "$BASE$ROUTE?playSessionId=$PLAY" "${A[@]}")" = 404 ] || fail "conversion info for another device"
+curl -sf -X DELETE "$BASE/Videos/ActiveEncodings?deviceId=dev-viewer&playSessionId=$PLAY" "${U[@]}" >/dev/null
+sleep 2
+[ "$(code "$BASE$ROUTE?playSessionId=$PLAY" "${U[@]}")" = 404 ] || fail "conversion info after the end"
+conversion true
+get "$ROUTE?playSessionId=$PLAY" "${U[@]}" | py 'assert d["video"]["copied"] and "decoder" not in d["video"] and not d["audio"]["copied"], d' || fail "conversion info: copied picture"
+pass "conversion info: what really runs, only for the device that plays, no paths"
 
 # --- Account deleted ----------------------------------------------------------
 curl -sf -X DELETE $BASE/Users/$VIEWERID "${A[@]}" >/dev/null
