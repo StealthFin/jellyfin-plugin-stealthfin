@@ -7,8 +7,10 @@ using Jellyfin.Data;
 using Jellyfin.Database.Implementations.Entities;
 using Jellyfin.Database.Implementations.Enums;
 using Jellyfin.Plugin.StealthFin.Configuration;
+using Jellyfin.Plugin.StealthFin.Playback;
 using Jellyfin.Plugin.StealthFin.Store;
 using MediaBrowser.Controller.Library;
+using MediaBrowser.Controller.MediaEncoding;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
@@ -29,17 +31,20 @@ public partial class StealthFinController : ControllerBase
     private readonly UserStore _store;
     private readonly IUserManager _userManager;
     private readonly ILibraryManager _libraryManager;
+    private readonly ITranscodeManager _transcodeManager;
     private readonly ILogger<StealthFinController> _logger;
 
     public StealthFinController(
         UserStore store,
         IUserManager userManager,
         ILibraryManager libraryManager,
+        ITranscodeManager transcodeManager,
         ILogger<StealthFinController> logger)
     {
         _store = store;
         _userManager = userManager;
         _libraryManager = libraryManager;
+        _transcodeManager = transcodeManager;
         _logger = logger;
     }
 
@@ -178,6 +183,41 @@ public partial class StealthFinController : ControllerBase
 
     [GeneratedRegex("^[A-Za-z][A-Za-z0-9_]{0,63}$")]
     private static partial Regex SettingKey();
+
+    // ---- Playback ----------------------------------------------------------
+
+    /// <summary>
+    /// What the conversion of a playback uses right now, for the playback info
+    /// of the app. Only the device that plays gets an answer.
+    /// </summary>
+    [HttpGet("v1/playback/conversion")]
+    [Authorize]
+    public ActionResult Conversion([FromQuery] string? playSessionId)
+    {
+        if (Caller() is null)
+        {
+            return Unauthorized();
+        }
+
+        var job = string.IsNullOrEmpty(playSessionId) ? null : _transcodeManager.GetTranscodingJob(playSessionId);
+        if (job is null || job.DeviceId is null || job.DeviceId != Claims.DeviceId(User))
+        {
+            return NotFound();
+        }
+
+        string? arguments;
+        try
+        {
+            arguments = job.Process?.StartInfo.Arguments;
+        }
+        catch (InvalidOperationException)
+        {
+            // The conversion has just ended.
+            arguments = null;
+        }
+
+        return string.IsNullOrEmpty(arguments) ? NotFound() : Json(ConversionInfo.From(arguments));
+    }
 
     // ---- Helpers -----------------------------------------------------------
 
