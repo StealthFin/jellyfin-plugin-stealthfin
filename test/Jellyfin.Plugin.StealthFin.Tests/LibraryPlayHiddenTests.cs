@@ -18,11 +18,27 @@ public class LibraryPlayHiddenTests
     public void ListIsTrimmedDistinctAndLocked()
     {
         var settings = new JsonObject();
-        StealthFinController.AddLockedList(settings, "libraryPlayHidden", ["Musik", " musik ", "", "  ", "Konzerte"]);
+        StealthFinController.AddList(settings, "libraryPlayHidden", ["Musik", " musik ", "", "  ", "Konzerte"], true);
 
         var node = settings["libraryPlayHidden"]!.AsObject();
         Assert.True(node["locked"]!.GetValue<bool>());
         Assert.Equal(["Musik", "Konzerte"], node["value"]!.AsArray().Select(n => n!.GetValue<string>()).ToArray());
+    }
+
+    [Fact]
+    public void ListMayBeADefault()
+    {
+        var settings = new JsonObject();
+        StealthFinController.AddList(settings, "libraryPlayHidden", ["Musik"], false);
+        Assert.False(settings["libraryPlayHidden"]!["locked"]!.GetValue<bool>());
+    }
+
+    [Fact]
+    public void ListsAreLockedUnlessSetOtherwise()
+    {
+        var config = new PluginConfiguration();
+        Assert.True(config.HomeExcludedLibrariesLocked);
+        Assert.True(config.LibraryPlayHiddenLocked);
     }
 
     [Fact]
@@ -31,7 +47,7 @@ public class LibraryPlayHiddenTests
         foreach (var items in new string[]?[] { null, [], ["", " "] })
         {
             var settings = new JsonObject();
-            StealthFinController.AddLockedList(settings, "libraryPlayHidden", items);
+            StealthFinController.AddList(settings, "libraryPlayHidden", items, true);
             Assert.False(settings.ContainsKey("libraryPlayHidden"));
         }
     }
