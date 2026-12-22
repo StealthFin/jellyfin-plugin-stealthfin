@@ -70,10 +70,12 @@ the app used before; the routes keep the same shape under `/StealthFin`.
   settings a user changed in the app (key to value), so every device of the
   account shows them. PUT merges `values` and drops the keys in `remove`;
   credential-like keys are refused.
-- **Conversion info:** `GET /StealthFin/v1/playback/conversion?playSessionId=…` tells the device that plays what its
-  running conversion really uses: `{ version, video: { copied, encoder, hardware, decoder }, audio: { copied, encoder,
-  hardware } }`. `hardware` is `none` for software. 404 without a running conversion of this device. Only names of
-  codecs, never the arguments or paths.
+- **Conversion info:** `GET /StealthFin/v1/playback/conversion?playSessionId=…` tells the device that plays what the
+  server started its running conversion with: `{ version, video: { copied, encoder, hardware, decoder }, audio:
+  { copied, encoder, hardware } }`. `hardware` is about the encoder, `none` for software; `decoder` is `software` or the
+  method of the chip, as asked for (ffmpeg may still fall back to software by itself). `video` or `audio` is missing if
+  the film has none, `decoder` if the picture is copied. 404 without a running conversion of this device, also once the
+  server has converted the film to its end. Only names of codecs, never the arguments or paths.
 - **Badge:** `GET /StealthFin/ClientIcon` serves the app's badge, which the app
   names as its `IconUrl`, so the dashboard shows the StealthFin logo.
 

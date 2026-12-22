@@ -37,6 +37,18 @@ public class ConversionInfoTests
         Assert.Null(video["decoder"]);
     }
 
+    [Theory]
+    [InlineData("-c:v h264_cuvid -i \"/a.mkv\" -codec:v:0 h264_nvenc", "cuvid")]
+    [InlineData("-c:v h264 -i \"/a.mkv\" -codec:v:0 h264_nvenc", "software")]
+    [InlineData("-hwaccel none -i \"/a.mkv\" -codec:v:0 h264_nvenc", "software")]
+    [InlineData("-hwaccel \"/dev/x\" -i \"/a.mkv\" -codec:v:0 h264_nvenc", "software")]
+    public void TheDecoderHasManyNames(string arguments, string decoder) =>
+        Assert.Equal(decoder, (string?)ConversionInfo.From(arguments)["video"]!["decoder"]);
+
+    [Fact]
+    public void OnlyNamesGetOut() =>
+        Assert.Equal("{\"version\":1}", Read("-i \"/a.mkv\" -codec:v:0 \"/media/a film\""));
+
     [Fact]
     public void AFileNameIsNeverAnArgumentAndNeverLeaves()
     {

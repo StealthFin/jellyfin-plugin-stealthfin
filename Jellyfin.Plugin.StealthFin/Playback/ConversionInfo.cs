@@ -27,8 +27,7 @@ internal static class ConversionInfo
             var part = Encoder(video);
             if (video != "copy")
             {
-                // ffmpeg falls back to software by itself if the chip cannot decode the film.
-                part["decoder"] = ValueOf(before, "-hwaccel") is string method && method != "none" ? method : "software";
+                part["decoder"] = Decoder(before);
             }
 
             result["video"] = part;
@@ -42,9 +41,27 @@ internal static class ConversionInfo
         return result;
     }
 
+    /// <summary>
+    /// What ffmpeg was told to decode the film with. If the chip cannot do it,
+    /// ffmpeg may still fall back to software by itself, and nobody hears of it.
+    /// </summary>
+    private static string Decoder(List<string> before)
+    {
+        if (ValueOf(before, "-hwaccel") is string method && method != "none")
+        {
+            return method;
+        }
+
+        // Some chips have decoders of their own name, such as h264_cuvid.
+        var ending = Codec(before, 'v') is string name ? Ending(name) : string.Empty;
+        return ending == "cuvid" || HardwareEndings.Contains(ending) ? ending : "software";
+    }
+
+    private static string Ending(string name) => name[(name.LastIndexOf('_') + 1)..];
+
     private static JsonObject Encoder(string name)
     {
-        var ending = name[(name.LastIndexOf('_') + 1)..];
+        var ending = Ending(name);
         return new JsonObject
         {
             ["copied"] = name == "copy",
@@ -61,7 +78,7 @@ internal static class ConversionInfo
             var parts = words[i].Split(':');
             if ((parts[0] is ("-codec" or "-c") && parts.Length > 1 && parts[1] == stream.ToString()) || words[i] == $"-{stream}codec")
             {
-                return words[i + 1];
+                return Name(words[i + 1]);
             }
         }
 
@@ -71,8 +88,12 @@ internal static class ConversionInfo
     private static string? ValueOf(List<string> words, string name)
     {
         var at = words.IndexOf(name);
-        return at >= 0 && at + 1 < words.Count ? words[at + 1] : null;
+        return at >= 0 && at + 1 < words.Count ? Name(words[at + 1]) : null;
     }
+
+    /// <summary>Only what looks like the name of a codec or method gets out.</summary>
+    private static string? Name(string word) =>
+        word.Length is > 0 and <= 40 && word.All(c => char.IsAsciiLetterLower(c) || char.IsAsciiDigit(c) || c == '_') ? word : null;
 
     /// <summary>Splits at blanks outside of quotes, so a file name cannot pass for an argument.</summary>
     private static List<string> Split(string arguments)
