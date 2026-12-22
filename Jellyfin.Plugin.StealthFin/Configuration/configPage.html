@@ -6,6 +6,8 @@
   <style>
     /* The app's look: dark cards, grey upper-case group titles, purple accent. */
     #StealthFinConfigPage { --sf-bg: #151718; --sf-card: #171717; --sf-line: #3D3C40; --sf-text: #ECEDEE; --sf-sub: #9899A1; --sf-title: #8E8D91; --sf-accent: #9334E9; --sf-field: #262626; }
+    /* Jellyfin clips this wrapper; without this the sticky save bar cannot stick to the window. */
+    #StealthFinConfigPage > [data-role="content"] { overflow: visible !important; }
     #StealthFinConfigPage .sf-wrap { max-width: 980px; margin: 0 auto; color: var(--sf-text); }
     #StealthFinConfigPage .sf-head { display: flex; align-items: center; gap: .8em; margin: .4em 0 .8em; }
     #StealthFinConfigPage .sf-head img { width: 44px; height: 44px; border-radius: 10px; }
@@ -40,6 +42,7 @@
     #StealthFinConfigPage .sf-unit { display: flex; align-items: center; gap: .4em; }
     #StealthFinConfigPage .sf-unit span { color: var(--sf-sub); font-size: .85em; }
     #StealthFinConfigPage select, #StealthFinConfigPage input.sf-in { width: 100%; box-sizing: border-box; padding: .4em .5em; background: var(--sf-field); color: var(--sf-text); border: 1px solid var(--sf-line); border-radius: 8px; font: inherit; }
+    #StealthFinConfigPage textarea.sf-json { background: var(--sf-field); color: var(--sf-text); border: 1px solid var(--sf-line); border-radius: 8px; padding: .6em; }
     #StealthFinConfigPage input.sf-in[disabled], #StealthFinConfigPage select[disabled] { opacity: .35; }
     #StealthFinConfigPage .sf-err { color: #e57373; }
     #StealthFinConfigPage .sf-libs label { display: block; margin: .3em 0; }
@@ -674,6 +677,9 @@
       })();
 
       page.addEventListener('pageshow', function () {
+        // Jellyfin keeps the page between visits: show it closed again, like a fresh one.
+        secButtons().forEach(function (b) { setOpen(b, false); });
+        syncAllBtn();
         Dashboard.showLoadingMsg();
         ApiClient.getPluginConfiguration(pluginId).then(function (config) {
           var settings = {};
