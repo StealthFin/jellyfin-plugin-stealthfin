@@ -10,10 +10,27 @@
     #StealthFinConfigPage .sf-head { display: flex; align-items: center; gap: .8em; margin: .4em 0 .8em; }
     #StealthFinConfigPage .sf-head img { width: 44px; height: 44px; border-radius: 10px; }
     #StealthFinConfigPage .sf-head h2 { margin: 0; }
-    #StealthFinConfigPage .sf-legend { color: var(--sf-sub); font-size: .9em; line-height: 1.5; background: var(--sf-card); border-radius: 12px; padding: .9em 1.1em; }
+    #StealthFinConfigPage .sf-legend { color: var(--sf-sub); font-size: .9em; line-height: 1.5; background: var(--sf-card); border-radius: 12px; padding: .8em 1.1em; }
+    #StealthFinConfigPage .sf-legend p { margin: 0; }
     #StealthFinConfigPage .sf-legend b { color: var(--sf-text); }
-    #StealthFinConfigPage .sf-cat { margin: 2.2em 0 .3em; font-size: 1.35em; font-weight: 600; border-left: 4px solid var(--sf-accent); padding-left: .55em; }
-    #StealthFinConfigPage .sf-gtitle { margin: 1.3em 0 .35em 1em; text-transform: uppercase; color: var(--sf-title); font-size: .78em; letter-spacing: .02em; }
+    #StealthFinConfigPage .sf-more { background: none; border: 0; color: var(--sf-accent); font: inherit; padding: .3em 0; margin-top: .2em; cursor: pointer; }
+    #StealthFinConfigPage .sf-more::after { content: ' \25BE'; }
+    #StealthFinConfigPage .sf-more[aria-expanded="true"]::after { content: ' \25B4'; }
+    #StealthFinConfigPage .sf-legend-more { margin-top: .4em; }
+    #StealthFinConfigPage [hidden] { display: none !important; }
+    #StealthFinConfigPage .sf-tools { display: flex; justify-content: flex-end; margin: .9em 0 .5em; }
+    #StealthFinConfigPage .sf-sec { background: var(--sf-card); border-radius: 12px; margin: 0 0 .6em; border: 1px solid transparent; }
+    #StealthFinConfigPage .sf-sec.sf-open { border-color: var(--sf-line); }
+    #StealthFinConfigPage .sf-sech { margin: 0; font-size: 1em; }
+    #StealthFinConfigPage .sf-toggle { display: flex; align-items: center; gap: .8em; width: 100%; box-sizing: border-box; background: none; border: 0; color: var(--sf-text); font: inherit; text-align: left; padding: .95em 1.1em; cursor: pointer; border-radius: 12px; border-left: 4px solid var(--sf-accent); }
+    #StealthFinConfigPage .sf-toggle:focus-visible, #StealthFinConfigPage .sf-more:focus-visible, #StealthFinConfigPage .sf-hbtn:focus-visible { outline: 2px solid var(--sf-accent); outline-offset: 2px; }
+    #StealthFinConfigPage .sf-tname { font-size: 1.15em; font-weight: 600; flex: 0 0 auto; }
+    #StealthFinConfigPage .sf-tsum { flex: 1 1 auto; min-width: 0; color: var(--sf-sub); font-size: .85em; text-align: right; }
+    #StealthFinConfigPage .sf-chev { flex: 0 0 auto; width: .55em; height: .55em; border-right: 2px solid var(--sf-sub); border-bottom: 2px solid var(--sf-sub); transform: rotate(45deg); margin: 0 .3em .25em .3em; }
+    #StealthFinConfigPage .sf-toggle[aria-expanded="true"] .sf-chev { transform: rotate(225deg); margin-bottom: 0; margin-top: .25em; }
+    #StealthFinConfigPage .sf-secbody { padding: 0 .8em .9em; }
+    #StealthFinConfigPage .sf-secbody .sf-card { background: #1e1e1e; }
+    #StealthFinConfigPage .sf-gtitle { margin: 1.1em 0 .35em 1em; text-transform: uppercase; color: var(--sf-title); font-size: .78em; letter-spacing: .02em; }
     #StealthFinConfigPage .sf-card { background: var(--sf-card); border-radius: 12px; overflow: hidden; }
     #StealthFinConfigPage .sf-row { display: grid; grid-template-columns: minmax(0, 1fr) 150px minmax(0, 210px); gap: .8em; align-items: center; padding: .7em 1em; border-bottom: 1px solid var(--sf-line); }
     #StealthFinConfigPage .sf-row:last-child { border-bottom: 0; }
@@ -28,7 +45,9 @@
     #StealthFinConfigPage .sf-libs label { display: block; margin: .3em 0; }
     #StealthFinConfigPage .sf-pre { color: var(--sf-sub); font-size: .85em; margin-top: .3em; }
     #StealthFinConfigPage .sf-lbl { display: block; margin: .6em 0 .25em; }
-    #StealthFinConfigPage .sf-save { margin-top: 2em; }
+    #StealthFinConfigPage .sf-save { position: sticky; bottom: 0; z-index: 5; margin-top: 1.5em; padding: .7em; background: var(--sf-card); border: 1px solid var(--sf-line); border-radius: 12px; box-shadow: 0 -6px 14px rgba(0,0,0,.35); }
+    #StealthFinConfigPage .sf-save .sf-err { margin-bottom: .5em; }
+    #StealthFinConfigPage .sf-save .sf-err:empty { display: none; }
     #StealthFinConfigPage .sf-save button { background: var(--sf-accent) !important; color: #fff !important; border-radius: 10px; }
     #StealthFinConfigPage .sf-hrow { border-bottom: 1px solid var(--sf-line); padding: .8em 1em; }
     #StealthFinConfigPage .sf-hrow:last-child { border-bottom: 0; }
@@ -42,47 +61,65 @@
     #StealthFinConfigPage .sf-multi label { display: block; color: var(--sf-sub); font-size: .8em; margin: .35em 0 .1em; }
     #StealthFinConfigPage .sf-multi.sf-v label { color: var(--sf-text); font-size: .9em; }
     #StealthFinConfigPage .sf-json { width: 100% !important; }
-    @media (max-width: 720px) { #StealthFinConfigPage .sf-row { grid-template-columns: 1fr; } }
+    @media (max-width: 720px) {
+      #StealthFinConfigPage .sf-row { grid-template-columns: 1fr; }
+      #StealthFinConfigPage .sf-toggle { flex-wrap: wrap; gap: .1em .6em; padding: .85em .9em; }
+      #StealthFinConfigPage .sf-tname { flex: 1 1 60%; }
+      #StealthFinConfigPage .sf-tsum { order: 3; flex: 1 0 100%; text-align: left; }
+      #StealthFinConfigPage .sf-secbody { padding: 0 .4em .7em; }
+      #StealthFinConfigPage .sf-hbar { flex-wrap: wrap; }
+      #StealthFinConfigPage .sf-hbar b { flex: 1 0 100%; }
+    }
   </style>
   <div data-role="content">
     <div class="content-primary sf-wrap">
       <div class="sf-head"><img src="../StealthFin/ClientIcon" alt="" /><h2>StealthFin</h2></div>
-      <p class="sf-legend">Aufbau, Gruppen und Bezeichnungen wie in den Einstellungen der App. Jede Einstellung der App hat hier drei Möglichkeiten:<br>
-        <b>App-Standard</b>: das Plugin sagt nichts, es gilt, was die App selbst vorsieht oder der Benutzer gewählt hat.<br>
-        <b>Vorgabe</b>: der Wert wird in jede App übernommen, der Benutzer darf ihn danach ändern. Ändert sich die Vorgabe hier, wird sie erneut übernommen.<br>
-        <b>Fest</b>: der Wert gilt immer, der Benutzer kann ihn in der App nicht ändern.<br>
-        Ohne dieses Plugin nimmt die App ihre eigenen Einstellungen. Zugangsdaten (API-Schlüssel) erhalten nur Administratoren.</p>
-      <form id="StealthFinConfigForm">
+      <div class="sf-legend">
+        <p>Jede Einstellung der App hat hier drei Möglichkeiten: <b>App-Standard</b> (das Plugin sagt nichts), <b>Vorgabe</b> (der Benutzer darf ändern) oder <b>Fest</b> (gilt immer).</p>
+        <button type="button" class="sf-more" id="SfLegendBtn" aria-expanded="false" aria-controls="SfLegendMore">Mehr dazu</button>
+        <div class="sf-legend-more" id="SfLegendMore" hidden>
+          Aufbau, Gruppen und Bezeichnungen wie in den Einstellungen der App.<br>
+          <b>App-Standard</b>: es gilt, was die App selbst vorsieht oder der Benutzer gewählt hat.<br>
+          <b>Vorgabe</b>: der Wert wird in jede App übernommen, der Benutzer darf ihn danach ändern. Ändert sich die Vorgabe hier, wird sie erneut übernommen.<br>
+          <b>Fest</b>: der Wert gilt immer, der Benutzer kann ihn in der App nicht ändern.<br>
+          Ohne dieses Plugin nimmt die App ihre eigenen Einstellungen. Zugangsdaten (API-Schlüssel) erhalten nur Administratoren.
+        </div>
+      </div>
+      <form id="StealthFinConfigForm" novalidate>
+        <div class="sf-tools"><button type="button" class="sf-hbtn" id="SfAllBtn">Alle öffnen</button></div>
         <div id="SfGroups"></div>
 
-        <h3 class="sf-cat">Nur im Plugin</h3>
-        <div class="sf-gtitle">Weitere Einstellungen (JSON)</div>
-        <div class="sf-card sf-body">
-          <p class="sf-hint" style="margin-top:0">Einstellungen, die das Formular oben nicht kennt (z. B. Werte, die frühere Versionen gespeichert haben), in der Form
-            <code>{ "schluessel": { "locked": true|false, "value": … } }</code>. Sie bleiben beim Speichern erhalten.</p>
-          <div class="inputContainer">
-            <textarea is="emby-textarea" id="SfExtraJson" rows="24" label="Weitere Einstellungen (JSON)" class="sf-json" style="font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em;width:100%;min-height:26em;box-sizing:border-box;white-space:pre"></textarea>
-            <div class="fieldDescription sf-err" id="SfExtraError"></div>
+        <div class="sf-sec" data-sec="plugin">
+          <h3 class="sf-sech"><button type="button" class="sf-toggle" aria-expanded="false" aria-controls="sfb_plugin"><span class="sf-tname">Nur im Plugin</span><span class="sf-tsum" id="sfsum_plugin"></span><span class="sf-chev" aria-hidden="true"></span></button></h3>
+          <div class="sf-secbody" id="sfb_plugin" hidden>
+            <div class="sf-gtitle">Bilder vorberechnen</div>
+            <div class="sf-card sf-body">
+              <p class="sf-hint" style="margin-top:0">Legt die Bildgrössen, die die App anfragt, im Bildcache des Servers an: neue Medien sofort, alle nachts
+                (Aufgabe «StealthFin: Bilder vorberechnen», Standard 03:30). Nur Fehlendes oder Geändertes wird berechnet.</p>
+              <div class="inputContainer">
+                <label class="checkboxContainer"><input is="emby-checkbox" type="checkbox" id="PrerenderEnabled" /><span>Bilder vorberechnen</span></label>
+              </div>
+              <div class="inputContainer">
+                <input is="emby-input" type="number" id="PrerenderParallelism" min="1" max="2" label="Medien gleichzeitig" />
+                <div class="fieldDescription" id="PrerenderParallelismHint"></div>
+              </div>
+              <div class="inputContainer">
+                <input is="emby-input" type="number" id="PrerenderDelayMs" min="0" max="10000" label="Pause nach jedem berechneten Medium (Millisekunden)" />
+              </div>
+            </div>
+            <div class="sf-gtitle">Weitere Einstellungen (JSON)</div>
+            <div class="sf-card sf-body">
+              <p class="sf-hint" style="margin-top:0">Einstellungen, die das Formular nicht kennt (z. B. Werte früherer Versionen), in der Form
+                <code>{ "schluessel": { "locked": true|false, "value": … } }</code>. Sie bleiben beim Speichern erhalten.</p>
+              <div class="inputContainer">
+                <textarea is="emby-textarea" id="SfExtraJson" rows="14" label="Weitere Einstellungen (JSON)" class="sf-json" style="font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em;width:100%;min-height:16em;box-sizing:border-box;white-space:pre"></textarea>
+                <div class="fieldDescription sf-err" id="SfExtraError"></div>
+              </div>
+            </div>
           </div>
         </div>
 
-        <div class="sf-gtitle">Bilder vorberechnen</div>
-        <div class="sf-card sf-body">
-          <p class="sf-hint" style="margin-top:0">Legt die Bildgrößen, die die App anfragt, im Bildcache des Servers an: neue Medien sofort,
-            alle Medien nachts (geplante Aufgabe «StealthFin: Bilder vorberechnen», Standard 03:30). Nur fehlende oder geänderte Bilder werden berechnet.</p>
-          <div class="inputContainer">
-            <label class="checkboxContainer"><input is="emby-checkbox" type="checkbox" id="PrerenderEnabled" /><span>Bilder vorberechnen</span></label>
-          </div>
-          <div class="inputContainer">
-            <input is="emby-input" type="number" id="PrerenderParallelism" min="1" max="2" label="Medien gleichzeitig" />
-            <div class="fieldDescription" id="PrerenderParallelismHint"></div>
-          </div>
-          <div class="inputContainer">
-            <input is="emby-input" type="number" id="PrerenderDelayMs" min="0" max="10000" label="Pause nach jedem berechneten Medium (Millisekunden)" />
-          </div>
-        </div>
-
-        <div class="sf-save"><button is="emby-button" type="submit" class="raised button-submit block"><span>Speichern</span></button></div>
+        <div class="sf-save"><div class="sf-err" id="SfSaveError" role="alert"></div><button is="emby-button" type="submit" class="raised button-submit block"><span>Speichern</span></button></div>
       </form>
     </div>
   </div>
@@ -97,51 +134,55 @@
       // bool | number | text | choice | libs | libopts (choices: [value, label]).
       // A number may end with [min, max]: then only whole numbers in that range.
       var CATS = [
-        {"title":"Wiedergabe & Steuerung","groups":[
+        {"id":"play","title":"Wiedergabe & Steuerung","groups":[
           {"title":"Mediensteuerung","hint":"","custom":"","fields":[
             ["forwardSkipTime", "Vorspullänge", "number", null, null, "", "s"],
             ["rewindSkipTime", "Rückspullänge", "number", null, null, "", "s"],
-            ["pauseRewindTime", "Nach Pause zurückspulen", "choice", [["0", "Aus"], ["3", "3 s"], ["5", "5 s"], ["10", "10 s"], ["15", "15 s"]], null, "Der Player springt nach einer Pause so viele Sekunden zurück, bevor er weiterspielt. Vorgabe der App: Aus.", ""]
+            ["pauseRewindTime", "Nach Pause zurückspulen", "choice", [["0", "Aus"], ["3", "3 s"], ["5", "5 s"], ["10", "10 s"], ["15", "15 s"]], null, "Sekunden, die der Player nach einer Pause zurückspringt. App-Standard: Aus.", ""]
           ]},
           {"title":"Filmstart","hint":"","custom":"","fields":[
-            ["startTimeout", "Wartezeit beim Filmstart", "number", null, null, "So lange wartet die App nach «Abspielen» auf das erste Bild (Platten-Animation mit Timer), dann bricht sie den Start mit einer Meldung ab. 10 bis 300 Sekunden, ganze Zahl. Schlafende Platten brauchen oft 10 bis 15 Sekunden. Vorgabe der App: 60.", "s", [10, 300]]
-          ]},
-          {"title":"Titelmusik","hint":"Die App spielt die Titelmusik eines Films oder einer Serie im Loop. Auf der Startseite nur auf dem TV, auf der Detailseite auf allen Geräten. Beim Abspielen und beim Verlassen der App ist sie still.","custom":"","fields":[
-            ["themeMusicHome", "Titelmusik auf der Startseite", "bool", null, null, "Vorgabe der App: Ein.", ""],
-            ["themeMusicDetail", "Titelmusik auf der Detailseite", "bool", null, null, "Vorgabe der App: Ein.", ""],
-            ["themeMusicVolume", "Lautstärke der Titelmusik", "number", null, null, "0 bis 100, ganze Zahl. Gilt nur für die Titelmusik. Vorgabe der App: 30.", "%", [0, 100]]
+            ["startTimeout", "Wartezeit beim Filmstart", "number", null, null, "So lange wartet die App nach «Abspielen» auf das erste Bild, dann bricht sie den Start mit einer Meldung ab. 10 bis 300 Sekunden, ganze Zahl (schlafende Platten brauchen oft 10 bis 15). App-Standard: 60.", "s", [10, 300]]
           ]}
         ]},
-        {"title":"Audio & Untertitel","groups":[
+        {"id":"audio","title":"Audio & Untertitel","groups":[
           {"title":"Untertitel","hint":"","custom":"","fields":[
             ["subtitleMode", "Untertitel-Modus", "choice", [["Default", "Standard"], ["Smart", "Intelligent"], ["Always", "Immer"], ["OnlyForced", "Nur erzwungene"], ["None", "Keine"]], null, "", ""]
           ]}
         ]},
-        {"title":"Aussehen","groups":[
-          {"title":"Bilder","hint":"","custom":"","fields":[
-            ["episodeImage", "Bild bei Folgen", "choice", [["series", "Serie"], ["episode", "Folge"]], null, "Welches Bild Folgen in Reihen wie «Weiterschauen» und «Als Nächstes» zeigen: das Bild der Serie (Poster im Hochformat, Querformat-Bild im Querformat) oder das Standbild der Folge. Vorgabe der App: Serie.", ""],
-            ["detailPoster", "Poster auf Detailseite", "bool", null, null, "Ob die Detailseite eines Films oder einer Serie zusätzlich das Poster zeigt (in den Designs, die eines zeigen). Vorgabe der App: Aus.", ""]
-          ]},
+        {"id":"home","title":"Startseite","groups":[
           {"title":"Gesehenes","hint":"","custom":"","fields":[
-            ["homeHideWatched", "Gesehenes auf der Startseite ausblenden", "bool", null, null, "Ob die Entdecken-Reihen der Startseite («Zuletzt hinzugefügt», «Kürzlich erschienen», «Neu in …», Genre- und eigene Reihen) gesehene Filme und ganz gesehene Serien weglassen. «Weiterschauen», «Als Nächstes», Favoriten, Bibliothek und Suche zeigen sie immer. Vorgabe der App: Ein.", ""]
+            ["homeHideWatched", "Gesehenes auf der Startseite ausblenden", "bool", null, null, "Lässt gesehene Filme und ganz gesehene Serien in den Entdecken-Reihen weg («Zuletzt hinzugefügt», «Kürzlich erschienen», Genre- und eigene Reihen). «Weiterschauen», «Als Nächstes», Favoriten, Bibliothek und Suche zeigen sie immer. App-Standard: Ein.", ""]
           ]},
-          {"title":"Vom Server von der Startseite ausgeschlossen","hint":"Titel dieser Bibliotheken erscheinen auf keinem Gerät in «Weiterschauen», «Als Nächstes» und den «Zuletzt hinzugefügt»- und «Kürzlich erschienen»-Reihen (z. B. eine Musikvideo-Bibliothek, die als Serien-Bibliothek geführt ist). In der Bibliothek selbst und in der Suche bleiben sie sichtbar. «Vorgabe»: in der App änderbar, «Fest»: nicht.","custom":"libraries","fields":[
+          {"title":"Ausgeschlossene Bibliotheken","hint":"Titel dieser Bibliotheken fehlen auf jedem Gerät in «Weiterschauen», «Als Nächstes», «Zuletzt hinzugefügt» und «Kürzlich erschienen» (z. B. eine Musikvideo-Bibliothek, die als Serien-Bibliothek geführt ist). In der Bibliothek und in der Suche bleiben sie sichtbar. «Vorgabe»: in der App änderbar, «Fest»: nicht.","custom":"libraries","fields":[
           ]},
-          {"title":"Abspielen und Zufällig ausblenden in","hint":"Diese Bibliotheken zeigen in der App keine Knöpfe \"Abspielen\" und \"Zufällig\". «Vorgabe»: in der App änderbar, «Fest»: nicht.","custom":"playlibs","fields":[
-          ]},
-          {"title":"Startseite","hint":"Reihen der Startseite in der App. Ist «Eingebaute Startseite verwenden» an, baut die App ihre eigene Startseite und diese Liste gilt nicht. Sonst besteht die Startseite auf jedem Gerät aus genau diesen Reihen, von oben nach unten. «Weiterschauen» und «Als Nächstes» zusammen ergeben die kombinierte Reihe der App. Die Bibliotheken, die oben von der Startseite ausgeschlossen sind, gelten auch hier. Der Wert ist in der App fest.","custom":"homerows","fields":[
+          {"title":"Reihen der Startseite","hint":"Ist «Eingebaute Startseite verwenden» an, baut die App ihre eigene Startseite und diese Liste gilt nicht. Sonst besteht die Startseite auf jedem Gerät aus genau diesen Reihen, von oben nach unten («Weiterschauen» und «Als Nächstes» ergeben zusammen die kombinierte Reihe der App). Die oben ausgeschlossenen Bibliotheken gelten auch hier. Der Wert ist in der App fest.","custom":"homerows","fields":[
           ]}
         ]},
-        {"title":"Wunschliste","groups":[
-          {"title":"Wunschliste (Seerr)","hint":"","custom":"seerr","fields":[
+        {"id":"look","title":"Aussehen","groups":[
+          {"title":"Bilder","hint":"","custom":"","fields":[
+            ["episodeImage", "Bild bei Folgen", "choice", [["series", "Serie"], ["episode", "Folge"]], null, "Welches Bild Folgen in Reihen wie «Weiterschauen» und «Als Nächstes» zeigen: das der Serie (Poster bzw. Querformat-Bild) oder das Standbild der Folge. App-Standard: Serie.", ""],
+            ["detailPoster", "Poster auf Detailseite", "bool", null, null, "Ob die Detailseite eines Films oder einer Serie zusätzlich das Poster zeigt (nur in Designs, die eines zeigen). App-Standard: Aus.", ""]
+          ]},
+          {"title":"Abspielen und Zufällig ausblenden in","hint":"Diese Bibliotheken zeigen in der App keine Knöpfe «Abspielen» und «Zufällig». «Vorgabe»: in der App änderbar, «Fest»: nicht.","custom":"playlibs","fields":[
+          ]}
+        ]},
+        {"id":"theme","title":"Titelmusik","groups":[
+          {"title":"Titelmusik","hint":"Die App spielt die Titelmusik eines Films oder einer Serie im Loop: auf der Startseite nur am TV, auf der Detailseite auf allen Geräten. Beim Abspielen und beim Verlassen der App ist sie still.","custom":"","fields":[
+            ["themeMusicHome", "Titelmusik auf der Startseite", "bool", null, null, "App-Standard: Ein.", ""],
+            ["themeMusicDetail", "Titelmusik auf der Detailseite", "bool", null, null, "App-Standard: Ein.", ""],
+            ["themeMusicVolume", "Lautstärke der Titelmusik", "number", null, null, "0 bis 100, ganze Zahl. Gilt nur für die Titelmusik. App-Standard: 30.", "%", [0, 100]]
+          ]}
+        ]},
+        {"id":"wish","title":"Wunschliste","groups":[
+          {"title":"Wunschliste","hint":"","custom":"seerr","fields":[
           ]},
           {"title":"Reiter","hint":"","custom":"","fields":[
-            ["seerr.showTab", "Reiter «Wunschliste» zeigen", "bool", null, null, "Ob die App den Reiter «Wunschliste» zeigt, sobald die Wunschliste oben eingeschaltet ist. «Vorgabe»: der Benutzer kann ihn in der App ausblenden, «Fest»: nicht. Vorgabe der App: Ein.", ""]
+            ["seerr.showTab", "Reiter «Wunschliste» zeigen", "bool", null, null, "Ob die App den Reiter zeigt, sobald die Wunschliste eingeschaltet ist. «Vorgabe»: der Benutzer kann ihn ausblenden, «Fest»: nicht. App-Standard: Ein.", ""]
           ]}
         ]},
-        {"title":"Sicherheit","groups":[
+        {"id":"safe","title":"Sicherheit","groups":[
           {"title":"Sicherheit","hint":"","custom":"","fields":[
-            ["inactivityTimeout", "Inaktivitäts-Timeout", "choice", [[0, "Deaktiviert"], [60000, "1 Minute"], [300000, "5 Minuten"], [900000, "15 Minuten"], [1800000, "30 Minuten"], [3600000, "1 Stunde"], [14400000, "4 Stunden"], [86400000, "24 Stunden"]], {"disabled": 0, "oneminute": 60000, "fiveminutes": 300000, "fifteenminutes": 900000, "thirtyminutes": 1800000, "onehour": 3600000, "fourhours": 14400000, "twentyfourhours": 86400000}, "", ""]
+            ["inactivityTimeout", "Inaktivitäts-Timeout", "choice", [[0, "Deaktiviert"], [60000, "1 Minute"], [300000, "5 Minuten"], [900000, "15 Minuten"], [1800000, "30 Minuten"], [3600000, "1 Stunde"], [14400000, "4 Stunden"], [86400000, "24 Stunden"]], {"disabled": 0, "oneminute": 60000, "fiveminutes": 300000, "fifteenminutes": 900000, "thirtyminutes": 1800000, "onehour": 3600000, "fourhours": 14400000, "twentyfourhours": 86400000}, "", ""]
           ]}
         ]}
       ];
@@ -246,14 +287,15 @@
         if (kind === 'libraries') return '<div class="sf-card"><div class="sf-row"><div><div class="sf-label">In der App</div></div><div><select id="SfExcludedLocked"><option value="false">Vorgabe</option><option value="true">Fest</option></select></div><div></div></div><div class="sf-body"><div id="SfExcludedLibs" class="sf-libs"></div></div></div>';
         if (kind === 'seerr') {
           return '<div class="sf-card">' +
-            '<div class="sf-body"><div class="sf-hint" style="margin-top:0">Die App zeigt einen Reiter «Wunschliste» mit Seerr (nötig ab Version 3.4.0). ' +
-            'Jeder Benutzer meldet sich automatisch mit seinem Serverkonto an; es gibt kein Feld für einen API-Schlüssel, und es wird keiner gespeichert oder gesendet. ' +
-            'Die drei Werte hier gelten immer (fest). Weitere Felder des Blocks «seerr» aus früheren Versionen bleiben im JSON-Feld erhalten.</div></div>' +
+            '<div class="sf-body"><div class="sf-hint" style="margin-top:0">Die App zeigt einen Reiter «Wunschliste» mit Seerr (ab Version 3.4.0). ' +
+            'Jeder Benutzer meldet sich automatisch mit seinem Serverkonto an; es gibt keinen API-Schlüssel, und es wird keiner gespeichert oder gesendet. ' +
+            'Die drei Werte hier sind immer fest. Weitere Felder des Blocks «seerr» aus früheren Versionen bleiben im JSON-Feld erhalten.</div></div>' +
             '<div class="sf-row"><div><div class="sf-label" title="seerr.enabled">Wunschliste einschalten</div>' +
             '<div class="sf-hint">Aus: die App zeigt keine Wunschliste. Vorgabe: Aus.</div></div>' +
             '<div><select id="SfSeerrEnabled"><option value="false">Aus</option><option value="true">Ein</option></select></div><div></div></div>' +
             '<div class="sf-row"><div><div class="sf-label" title="seerr.serverUrl">Adresse von Seerr</div>' +
             '<div class="sf-hint">Mit http:// oder https://. Leerzeichen und ein Schrägstrich am Ende werden entfernt. Hinter StealthPort die feste Einstiegsadresse eintragen, nicht die wechselnde Tunneladresse.</div>' +
+            '<div class="sf-hint">Erreicht die App Jellyfin über https, muss auch diese Adresse https sein, sonst bleibt die Wunschliste aus.</div>' +
             '<div class="sf-hint sf-err" id="SfSeerrError"></div></div>' +
             '<div></div><div><input class="sf-in" type="text" id="SfSeerrUrl" placeholder="https://wunsch.example.org" autocomplete="off" /></div></div>' +
             '<div class="sf-row"><div><div class="sf-label" title="seerr.moderation">Wünsche freigeben (Moderation)</div>' +
@@ -265,35 +307,92 @@
         if (kind === 'homerows') {
           return '<div class="sf-card">' +
             '<div class="sf-row"><div><div class="sf-label">Eingebaute Startseite verwenden</div>' +
-            '<div class="sf-hint">Ja: die App baut ihre eigene Startseite, die Liste unten wird nicht gesendet. Nein (Standard): nur die Reihen unten; neu installiert sind es Weiterschauen, Als Nächstes, Kürzlich erschienen, Neueste je Filme- und Serien-Bibliothek und Bibliotheken.</div></div>' +
+            '<div class="sf-hint">Ja: die App baut ihre eigene Startseite, die Liste unten wird nicht gesendet. Nein (Standard): nur die Reihen unten.</div></div>' +
             '<div><select id="SfHomeBuiltIn"><option value="true">Ja</option><option value="false">Nein</option></select></div><div></div></div>' +
             '<div id="SfHomeRows"></div>' +
             '<div class="sf-hactions"><button type="button" class="sf-hbtn" id="SfHomeAdd">Reihe hinzufügen</button>' +
             '<button type="button" class="sf-hbtn" id="SfHomeTemplate">Eingebaute Reihen als Vorlage übernehmen</button></div>' +
-            '<div class="sf-ghint" style="margin:0 1em .8em">Die Vorlage setzt die Liste auf diese Standardreihen zurück. Bei «Neueste hinzugefügt» für Serien-Bibliotheken wird der Typ «Serien» nie gesendet (Jellyfin liefert dort Staffeln und Folgen, die Reihe bliebe leer). «Je Bibliothek eine Reihe» sucht die Bibliotheken beim Abruf nach Typ, es braucht keine feste Kennung.</div>' +
+            '<div class="sf-ghint" style="margin:0 1em .8em">Die Vorlage setzt die Liste auf die Standardreihen zurück (Weiterschauen, Als Nächstes, Kürzlich erschienen, Neueste je Filme- und Serien-Bibliothek, Bibliotheken). Bei «Neueste hinzugefügt» für Serien-Bibliotheken wird der Typ «Serien» nie gesendet (Jellyfin liefert dort Staffeln und Folgen, die Reihe bliebe leer). «Je Bibliothek eine Reihe» sucht die Bibliotheken beim Abruf nach Typ, es braucht keine feste Kennung.</div>' +
             '</div>';
         }
         return '';
       }
 
+      function section(id, title, body) {
+        return '<div class="sf-sec" data-sec="' + id + '"><h3 class="sf-sech"><button type="button" class="sf-toggle" aria-expanded="false" aria-controls="sfb_' + id + '">' +
+          '<span class="sf-tname">' + esc(title) + '</span><span class="sf-tsum" id="sfsum_' + id + '"></span><span class="sf-chev" aria-hidden="true"></span></button></h3>' +
+          '<div class="sf-secbody" id="sfb_' + id + '" hidden>' + body + '</div></div>';
+      }
       function render() {
         page.querySelector('#SfGroups').innerHTML = CATS.map(function (c) {
-          return '<h3 class="sf-cat">' + esc(c.title) + '</h3>' + c.groups.map(function (g) {
+          return section(c.id, c.title, c.groups.map(function (g) {
             var rows = g.fields.length ? '<div class="sf-card">' + g.fields.map(function (f) {
               var id = idOf(f[0]);
               return '<div class="sf-row"><div><div class="sf-label" title="' + esc(f[0]) + '">' + esc(f[1]) + '</div>' +
                 (f[5] ? '<div class="sf-hint">' + esc(f[5]) + '</div>' : '') + '</div>' +
-                '<div><select id="' + id + '_m" data-key="' + esc(f[0]) + '">' +
+                '<div><select id="' + id + '_m" data-key="' + esc(f[0]) + '" aria-label="' + esc(f[1]) + '">' +
                 '<option value="app">App-Standard</option><option value="default">Vorgabe</option><option value="locked">Fest</option>' +
                 '</select></div><div>' + valueInput(f) + '</div></div>';
             }).join('') + '</div>' : '';
-            return '<div class="sf-gtitle">' + esc(g.title) + '</div>' + rows + customGroup(g.custom) +
-              (g.hint ? '<div class="sf-ghint">' + esc(g.hint) + '</div>' : '');
-          }).join('');
+            return (g.title === c.title ? '' : '<div class="sf-gtitle">' + esc(g.title) + '</div>') +
+              (g.hint ? '<div class="sf-ghint" style="margin:0 0 .5em 1em">' + esc(g.hint) + '</div>' : '') + rows + customGroup(g.custom);
+          }).join(''));
         }).join('');
         FIELDS.forEach(function (f) {
           page.querySelector('#' + idOf(f[0]) + '_m').addEventListener('change', function () { syncDisabled(f); });
         });
+      }
+
+      // ---- Collapsible groups -----------------------------------------------
+      function setOpen(btn, open) {
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        var body = page.querySelector('#' + btn.getAttribute('aria-controls'));
+        if (body) body.hidden = !open;
+        var sec = btn.closest('.sf-sec');
+        if (sec) sec.classList.toggle('sf-open', open);
+      }
+      function secButtons() { return Array.prototype.slice.call(page.querySelectorAll('.sf-sec > .sf-sech > .sf-toggle')); }
+      function syncAllBtn() {
+        var anyClosed = secButtons().some(function (b) { return b.getAttribute('aria-expanded') !== 'true'; });
+        page.querySelector('#SfAllBtn').textContent = anyClosed ? 'Alle öffnen' : 'Alle schliessen';
+      }
+      function openSecOf(el) {
+        var sec = el && el.closest ? el.closest('.sf-sec') : null;
+        if (sec) setOpen(sec.querySelector('.sf-toggle'), true);
+        syncAllBtn();
+      }
+      function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+      // What the group sets, for its header: "2 Vorgabe, 1 Fest" or "App-Standard".
+      function summaryOf(c) {
+        var d = 0, l = 0, parts = [];
+        c.groups.forEach(function (g) {
+          g.fields.forEach(function (f) {
+            var m = page.querySelector('#' + idOf(f[0]) + '_m');
+            if (m && m.value === 'default') d++;
+            else if (m && m.value === 'locked') l++;
+          });
+        });
+        if (c.id === 'wish') parts.push(page.querySelector('#SfSeerrEnabled').value === 'true' ? 'Wunschliste ein' : 'Wunschliste aus');
+        if (d) parts.push(d + ' Vorgabe');
+        if (l) parts.push(l + ' Fest');
+        if (c.id === 'home') {
+          var ex = page.querySelectorAll('input.sf-lib:checked').length;
+          if (ex) parts.push(plural(ex, 'Bibliothek ausgeschlossen', 'Bibliotheken ausgeschlossen'));
+          parts.push(page.querySelector('#SfHomeBuiltIn').value === 'true' ? 'Eingebaute Startseite' : plural(homeRows.length, 'Reihe', 'Reihen'));
+        }
+        if (c.id === 'look') {
+          var ph = page.querySelectorAll('input.sf-playlib:checked').length;
+          if (ph) parts.push(plural(ph, 'Bibliothek ohne Abspielen', 'Bibliotheken ohne Abspielen'));
+        }
+        return parts.length ? parts.join(', ') : 'App-Standard';
+      }
+      function updateSummaries() {
+        CATS.forEach(function (c) { page.querySelector('#sfsum_' + c.id).textContent = summaryOf(c); });
+        var pp = [page.querySelector('#PrerenderEnabled').checked ? 'Bilder vorberechnen ein' : 'Bilder vorberechnen aus'];
+        var n = 0;
+        try { var j = JSON.parse(page.querySelector('#SfExtraJson').value.trim() || '{}'); n = isObj(j) ? Object.keys(j).length : 0; } catch (e) { n = 0; }
+        if (n) pp.push(plural(n, 'JSON-Eintrag', 'JSON-Einträge'));
+        page.querySelector('#sfsum_plugin').textContent = pp.join(', ');
       }
 
       function syncDisabled(f) {
@@ -413,6 +512,7 @@
       function collect(extra) {
         var out = JSON.parse(JSON.stringify(extra));
         var problem = null;
+        var focusSel = null; // the first field that cannot be read
         var seerrProblem = null;
         var blockProblem = function (key) { return 'Der Block «' + key.split('.')[0] + '» im JSON-Feld ist kein Objekt; das Formular kann ihn nicht ergänzen. Bitte dort anpassen oder entfernen.'; };
         // Wunschliste: three fixed values. Written when switched on, when an
@@ -423,25 +523,26 @@
         var url = seerrUrl(page.querySelector('#SfSeerrUrl').value);
         if (url.problem) seerrProblem = url.problem;
         else if (en && !url.value) seerrProblem = 'Die Wunschliste ist eingeschaltet, aber die Adresse von Seerr fehlt.';
-        if (seerrProblem) problem = seerrProblem;
+        if (seerrProblem) { problem = seerrProblem; focusSel = '#SfSeerrUrl'; }
         else if (en || url.value || mod || seerrHad) {
           if (!setPath(out, 'seerr.enabled', { locked: true, value: en }) ||
               !setPath(out, 'seerr.serverUrl', { locked: true, value: url.value }) ||
-              !setPath(out, 'seerr.moderation', { locked: true, value: mod })) { problem = blockProblem('seerr'); }
+              !setPath(out, 'seerr.moderation', { locked: true, value: mod })) { problem = blockProblem('seerr'); focusSel = '#SfSeerrEnabled'; }
         }
         FIELDS.forEach(function (f) {
           var mode = page.querySelector('#' + idOf(f[0]) + '_m').value;
           if (mode === 'app') return;
           var got = getVal(f);
-          if (got.problem) { problem = problem || got.problem; return; }
+          if (got.problem) { if (!problem) { problem = got.problem; focusSel = '#' + idOf(f[0]) + '_v'; } return; }
           var entry = { locked: mode === 'locked', value: got.value };
           // The form's choice wins over the same key left in the JSON box.
-          if (!setPath(out, f[0], entry)) problem = problem || blockProblem(f[0]);
+          if (!setPath(out, f[0], entry) && !problem) { problem = blockProblem(f[0]); focusSel = '#' + idOf(f[0]) + '_v'; }
         });
-        return problem ? { problem: problem, seerr: !!seerrProblem } : { settings: out };
+        return problem ? { problem: problem, seerr: !!seerrProblem, focus: focusSel } : { settings: out };
       }
 
       render();
+      updateSummaries();
 
       // ---- Libraries kept off the home ------------------------------------
       var libraryNames = [];
@@ -591,7 +692,8 @@
             renderLibs();
             renderLibFields();
             renderHome();
-          }, function () { libraryNames = []; libInfos = []; renderLibs(); });
+            updateSummaries();
+          }, function () { libraryNames = []; libInfos = []; renderLibs(); updateSummaries(); });
           page.querySelector('#PrerenderEnabled').checked = config.PrerenderEnabled !== false;
           var maxPar = Math.max(1, Math.floor((navigator.hardwareConcurrency || 2) / 2));
           page.querySelector('#PrerenderParallelism').max = maxPar;
@@ -599,21 +701,50 @@
           page.querySelector('#PrerenderParallelism').value = config.PrerenderParallelism || 1;
           page.querySelector('#PrerenderDelayMs').value = config.PrerenderDelayMs == null ? 200 : config.PrerenderDelayMs;
           page.querySelector('#SfExtraError').textContent = '';
+          page.querySelector('#SfSaveError').textContent = '';
+          updateSummaries();
           Dashboard.hideLoadingMsg();
         });
       });
 
-      page.querySelector('#StealthFinConfigForm').addEventListener('submit', function (e) {
+      // Shows a problem next to the save button, opens the group of the field and jumps to it.
+      function fail(message, el) {
+        page.querySelector('#SfSaveError').textContent = message;
+        if (!el) return;
+        openSecOf(el);
+        if (el.scrollIntoView) el.scrollIntoView({ block: 'center' });
+        if (el.focus) el.focus();
+      }
+
+      var form = page.querySelector('#StealthFinConfigForm');
+      form.addEventListener('click', function (e) {
+        var t = e.target.closest ? e.target.closest('.sf-toggle, .sf-more, #SfAllBtn') : null;
+        if (!t) return;
+        if (t.id === 'SfAllBtn') {
+          var open = t.textContent === 'Alle öffnen';
+          secButtons().forEach(function (b) { setOpen(b, open); });
+        } else {
+          setOpen(t, t.getAttribute('aria-expanded') !== 'true');
+        }
+        syncAllBtn();
+      });
+      page.querySelector('#SfLegendBtn').addEventListener('click', function () { setOpen(this, this.getAttribute('aria-expanded') !== 'true'); });
+      // The headers follow every change at once.
+      ['input', 'change', 'click'].forEach(function (ev) { form.addEventListener(ev, updateSummaries); });
+
+      form.addEventListener('submit', function (e) {
         e.preventDefault();
         var extraError = page.querySelector('#SfExtraError');
+        page.querySelector('#SfSaveError').textContent = '';
+        extraError.textContent = '';
         var extra;
-        try { extra = JSON.parse(page.querySelector('#SfExtraJson').value.trim() || '{}'); } catch (err) { extraError.textContent = 'Kein gültiges JSON: ' + err.message; return false; }
-        if (extra === null || typeof extra !== 'object' || Array.isArray(extra)) { extraError.textContent = 'Muss ein JSON-Objekt sein.'; return false; }
+        try { extra = JSON.parse(page.querySelector('#SfExtraJson').value.trim() || '{}'); } catch (err) { extraError.textContent = 'Kein gültiges JSON: ' + err.message; fail('Das JSON-Feld in «Nur im Plugin» ist kein gültiges JSON.', page.querySelector('#SfExtraJson')); return false; }
+        if (extra === null || typeof extra !== 'object' || Array.isArray(extra)) { extraError.textContent = 'Muss ein JSON-Objekt sein.'; fail('Das JSON-Feld in «Nur im Plugin» muss ein JSON-Objekt sein.', page.querySelector('#SfExtraJson')); return false; }
         var result = collect(extra);
         page.querySelector('#SfSeerrError').textContent = '';
         if (result.problem) {
           if (result.seerr) page.querySelector('#SfSeerrError').textContent = result.problem;
-          extraError.textContent = result.problem;
+          fail(result.problem, result.focus ? page.querySelector(result.focus) : null);
           return false;
         }
         extraError.textContent = '';
@@ -636,6 +767,7 @@
             excluded = config.HomeExcludedLibraries.slice();
             playHidden = config.LibraryPlayHidden.slice();
             renderLibs();
+            updateSummaries();
           });
         });
         return false;
