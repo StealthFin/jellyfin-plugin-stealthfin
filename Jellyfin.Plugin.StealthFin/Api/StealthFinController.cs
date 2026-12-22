@@ -398,7 +398,7 @@ public partial class StealthFinController : ControllerBase
     }
 
     /// <summary>Removes anything that looks like a credential, at any depth.</summary>
-    private static void Redact(JsonNode? node)
+    internal static void Redact(JsonNode? node)
     {
         switch (node)
         {

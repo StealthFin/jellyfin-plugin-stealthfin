@@ -106,7 +106,7 @@
           {"title":"Filmstart","hint":"","custom":"","fields":[
             ["startTimeout", "Wartezeit beim Filmstart", "number", null, null, "So lange wartet die App nach «Abspielen» auf das erste Bild (Platten-Animation mit Timer), dann bricht sie den Start mit einer Meldung ab. 10 bis 300 Sekunden, ganze Zahl. Schlafende Platten brauchen oft 10 bis 15 Sekunden. Vorgabe der App: 60.", "s", [10, 300]]
           ]},
-          {"title":"Titelmusik (TV)","hint":"Die App spielt auf dem TV die Titelmusik eines Films oder einer Serie im Loop. Beim Abspielen und beim Verlassen der App ist sie still.","custom":"","fields":[
+          {"title":"Titelmusik","hint":"Die App spielt die Titelmusik eines Films oder einer Serie im Loop. Auf der Startseite nur auf dem TV, auf der Detailseite auf allen Geräten. Beim Abspielen und beim Verlassen der App ist sie still.","custom":"","fields":[
             ["themeMusicHome", "Titelmusik auf der Startseite", "bool", null, null, "Vorgabe der App: Ein.", ""],
             ["themeMusicDetail", "Titelmusik auf der Detailseite", "bool", null, null, "Vorgabe der App: Ein.", ""],
             ["themeMusicVolume", "Lautstärke der Titelmusik", "number", null, null, "0 bis 100, ganze Zahl. Gilt nur für die Titelmusik. Vorgabe der App: 30.", "%", [0, 100]]
@@ -132,9 +132,16 @@
           {"title":"Startseite","hint":"Reihen der Startseite in der App. Ist «Eingebaute Startseite verwenden» an, baut die App ihre eigene Startseite und diese Liste gilt nicht. Sonst besteht die Startseite auf jedem Gerät aus genau diesen Reihen, von oben nach unten. «Weiterschauen» und «Als Nächstes» zusammen ergeben die kombinierte Reihe der App. Die Bibliotheken, die oben von der Startseite ausgeschlossen sind, gelten auch hier. Der Wert ist in der App fest.","custom":"homerows","fields":[
           ]}
         ]},
+        {"title":"Wunschliste","groups":[
+          {"title":"Wunschliste (Seerr)","hint":"","custom":"seerr","fields":[
+          ]},
+          {"title":"Reiter","hint":"","custom":"","fields":[
+            ["seerr.showTab", "Reiter «Wunschliste» zeigen", "bool", null, null, "Ob die App den Reiter «Wunschliste» zeigt, sobald die Wunschliste oben eingeschaltet ist. «Vorgabe»: der Benutzer kann ihn in der App ausblenden, «Fest»: nicht. Vorgabe der App: Ein.", ""]
+          ]}
+        ]},
         {"title":"Sicherheit","groups":[
           {"title":"Sicherheit","hint":"","custom":"","fields":[
-            ["inactivityTimeout", "Inaktivitäts-Timeout (TV)", "choice", [[0, "Deaktiviert"], [60000, "1 Minute"], [300000, "5 Minuten"], [900000, "15 Minuten"], [1800000, "30 Minuten"], [3600000, "1 Stunde"], [14400000, "4 Stunden"], [86400000, "24 Stunden"]], {"disabled": 0, "oneminute": 60000, "fiveminutes": 300000, "fifteenminutes": 900000, "thirtyminutes": 1800000, "onehour": 3600000, "fourhours": 14400000, "twentyfourhours": 86400000}, "", ""]
+            ["inactivityTimeout", "Inaktivitäts-Timeout", "choice", [[0, "Deaktiviert"], [60000, "1 Minute"], [300000, "5 Minuten"], [900000, "15 Minuten"], [1800000, "30 Minuten"], [3600000, "1 Stunde"], [14400000, "4 Stunden"], [86400000, "24 Stunden"]], {"disabled": 0, "oneminute": 60000, "fiveminutes": 300000, "fifteenminutes": 900000, "thirtyminutes": 1800000, "onehour": 3600000, "fourhours": 14400000, "twentyfourhours": 86400000}, "", ""]
           ]}
         ]}
       ];
@@ -237,6 +244,23 @@
 
       function customGroup(kind) {
         if (kind === 'libraries') return '<div class="sf-card"><div class="sf-row"><div><div class="sf-label">In der App</div></div><div><select id="SfExcludedLocked"><option value="false">Vorgabe</option><option value="true">Fest</option></select></div><div></div></div><div class="sf-body"><div id="SfExcludedLibs" class="sf-libs"></div></div></div>';
+        if (kind === 'seerr') {
+          return '<div class="sf-card">' +
+            '<div class="sf-body"><div class="sf-hint" style="margin-top:0">Die App zeigt einen Reiter «Wunschliste» mit Seerr (nötig ab Version 3.4.0). ' +
+            'Jeder Benutzer meldet sich automatisch mit seinem Serverkonto an; es gibt kein Feld für einen API-Schlüssel, und es wird keiner gespeichert oder gesendet. ' +
+            'Die drei Werte hier gelten immer (fest). Weitere Felder des Blocks «seerr» aus früheren Versionen bleiben im JSON-Feld erhalten.</div></div>' +
+            '<div class="sf-row"><div><div class="sf-label" title="seerr.enabled">Wunschliste einschalten</div>' +
+            '<div class="sf-hint">Aus: die App zeigt keine Wunschliste. Vorgabe: Aus.</div></div>' +
+            '<div><select id="SfSeerrEnabled"><option value="false">Aus</option><option value="true">Ein</option></select></div><div></div></div>' +
+            '<div class="sf-row"><div><div class="sf-label" title="seerr.serverUrl">Adresse von Seerr</div>' +
+            '<div class="sf-hint">Mit http:// oder https://. Leerzeichen und ein Schrägstrich am Ende werden entfernt. Hinter StealthPort die feste Einstiegsadresse eintragen, nicht die wechselnde Tunneladresse.</div>' +
+            '<div class="sf-hint sf-err" id="SfSeerrError"></div></div>' +
+            '<div></div><div><input class="sf-in" type="text" id="SfSeerrUrl" placeholder="https://wunsch.example.org" autocomplete="off" /></div></div>' +
+            '<div class="sf-row"><div><div class="sf-label" title="seerr.moderation">Wünsche freigeben (Moderation)</div>' +
+            '<div class="sf-hint">Zeigt in der App die Moderation. Der Benutzer braucht zusätzlich das Recht in der Wunschliste (Seerr) selbst. Vorgabe: Aus.</div></div>' +
+            '<div><select id="SfSeerrModeration"><option value="false">Aus</option><option value="true">Ein</option></select></div><div></div></div>' +
+            '</div>';
+        }
         if (kind === 'playlibs') return '<div class="sf-card"><div class="sf-row"><div><div class="sf-label">In der App</div></div><div><select id="SfPlayHiddenLocked"><option value="false">Vorgabe</option><option value="true">Fest</option></select></div><div></div></div><div class="sf-body"><div id="SfPlayHiddenLibs" class="sf-libs"></div></div></div>';
         if (kind === 'homerows') {
           return '<div class="sf-card">' +
@@ -279,8 +303,63 @@
         Array.prototype.forEach.call(el.querySelectorAll('input,select'), function (x) { x.disabled = off; });
       }
 
+      function isObj(x) { return !!x && typeof x === 'object' && !Array.isArray(x); }
+      function hasValue(e) { return isObj(e) && 'value' in e && e.value !== null && e.value !== undefined; }
+      // A key may name a field inside a block: "seerr.showTab".
       function getEntry(settings, key) {
-        return settings[key];
+        var o = settings;
+        var p = key.split('.');
+        for (var i = 0; i < p.length; i++) {
+          if (!isObj(o)) return undefined;
+          o = o[p[i]];
+        }
+        return o;
+      }
+      // false when the block on the way is not an object (it stays as it is).
+      function setPath(o, key, entry) {
+        var p = key.split('.');
+        for (var i = 0; i < p.length - 1; i++) {
+          if (o[p[i]] === undefined) o[p[i]] = {};
+          else if (!isObj(o[p[i]])) return false;
+          o = o[p[i]];
+        }
+        o[p[p.length - 1]] = entry;
+        return true;
+      }
+
+      // ---- Wunschliste (Seerr) --------------------------------------------
+      // The block "seerr" holds four fields, each { locked, value }. Anything
+      // else in it (older keys such as an API key) stays in the JSON box.
+      var SEERR_KEYS = ['enabled', 'serverUrl', 'moderation', 'showTab'];
+      var seerrHad = false; // the stored block already had enabled, serverUrl or moderation
+      function fillSeerr(s) {
+        var b = isObj(s) ? s : {};
+        seerrHad = ['enabled', 'serverUrl', 'moderation'].some(function (k) { return k in b; });
+        page.querySelector('#SfSeerrEnabled').value = hasValue(b.enabled) && b.enabled.value === true ? 'true' : 'false';
+        page.querySelector('#SfSeerrUrl').value = hasValue(b.serverUrl) && typeof b.serverUrl.value === 'string' ? b.serverUrl.value : '';
+        page.querySelector('#SfSeerrModeration').value = hasValue(b.moderation) && b.moderation.value === true ? 'true' : 'false';
+        page.querySelector('#SfSeerrError').textContent = '';
+      }
+      function seerrRest(s) {
+        if (s === undefined) return undefined;
+        if (!isObj(s)) return s;
+        var r = {};
+        Object.keys(s).forEach(function (k) {
+          if (SEERR_KEYS.indexOf(k) >= 0 && hasValue(s[k])) return;
+          r[k] = s[k];
+        });
+        return Object.keys(r).length ? r : undefined;
+      }
+      // The address without blanks and closing slashes; { problem } when it is not an http(s) address.
+      function seerrUrl(raw) {
+        var t = String(raw).trim().replace(/\/+$/, '');
+        if (!t) return { value: '' };
+        var u = null;
+        try { u = new URL(t); } catch (e) { u = null; }
+        if (!u || (u.protocol !== 'http:' && u.protocol !== 'https:') || !u.hostname || /\s/.test(t) || u.search || u.hash || u.username || u.password) {
+          return { problem: 'Die Adresse der Wunschliste muss mit http:// oder https:// beginnen, ohne Leerzeichen, Zugangsdaten oder Parameter (z. B. https://wunsch.example.org).' };
+        }
+        return { value: t };
       }
 
       function fill(settings) {
@@ -319,8 +398,14 @@
         var extra = {};
         Object.keys(settings).forEach(function (k) {
           if (k === 'home') return; // the rows are set in the group «Startseite»
+          if (k === 'seerr') {
+            var rest = seerrRest(settings[k]);
+            if (rest !== undefined) extra[k] = rest;
+            return;
+          }
           if (!KNOWN[k] || !shown(settings[k])) extra[k] = settings[k];
         });
+        fillSeerr(settings.seerr);
         page.querySelector('#SfExtraJson').value = Object.keys(extra).length ? JSON.stringify(extra, null, 2) : '';
       }
 
@@ -328,6 +413,22 @@
       function collect(extra) {
         var out = JSON.parse(JSON.stringify(extra));
         var problem = null;
+        var seerrProblem = null;
+        var blockProblem = function (key) { return 'Der Block «' + key.split('.')[0] + '» im JSON-Feld ist kein Objekt; das Formular kann ihn nicht ergänzen. Bitte dort anpassen oder entfernen.'; };
+        // Wunschliste: three fixed values. Written when switched on, when an
+        // address or the moderation is set, or when the stored block had them
+        // (so switching off is saved too); otherwise the app keeps its own.
+        var en = page.querySelector('#SfSeerrEnabled').value === 'true';
+        var mod = page.querySelector('#SfSeerrModeration').value === 'true';
+        var url = seerrUrl(page.querySelector('#SfSeerrUrl').value);
+        if (url.problem) seerrProblem = url.problem;
+        else if (en && !url.value) seerrProblem = 'Die Wunschliste ist eingeschaltet, aber die Adresse von Seerr fehlt.';
+        if (seerrProblem) problem = seerrProblem;
+        else if (en || url.value || mod || seerrHad) {
+          if (!setPath(out, 'seerr.enabled', { locked: true, value: en }) ||
+              !setPath(out, 'seerr.serverUrl', { locked: true, value: url.value }) ||
+              !setPath(out, 'seerr.moderation', { locked: true, value: mod })) { problem = blockProblem('seerr'); }
+        }
         FIELDS.forEach(function (f) {
           var mode = page.querySelector('#' + idOf(f[0]) + '_m').value;
           if (mode === 'app') return;
@@ -335,9 +436,9 @@
           if (got.problem) { problem = problem || got.problem; return; }
           var entry = { locked: mode === 'locked', value: got.value };
           // The form's choice wins over the same key left in the JSON box.
-          out[f[0]] = entry;
+          if (!setPath(out, f[0], entry)) problem = problem || blockProblem(f[0]);
         });
-        return problem ? { problem: problem } : { settings: out };
+        return problem ? { problem: problem, seerr: !!seerrProblem } : { settings: out };
       }
 
       render();
@@ -509,7 +610,12 @@
         try { extra = JSON.parse(page.querySelector('#SfExtraJson').value.trim() || '{}'); } catch (err) { extraError.textContent = 'Kein gültiges JSON: ' + err.message; return false; }
         if (extra === null || typeof extra !== 'object' || Array.isArray(extra)) { extraError.textContent = 'Muss ein JSON-Objekt sein.'; return false; }
         var result = collect(extra);
-        if (result.problem) { extraError.textContent = result.problem; return false; }
+        page.querySelector('#SfSeerrError').textContent = '';
+        if (result.problem) {
+          if (result.seerr) page.querySelector('#SfSeerrError').textContent = result.problem;
+          extraError.textContent = result.problem;
+          return false;
+        }
         extraError.textContent = '';
         Dashboard.showLoadingMsg();
         ApiClient.getPluginConfiguration(pluginId).then(function (config) {
