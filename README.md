@@ -17,6 +17,10 @@ the app used before; the routes keep the same shape under `/StealthFin`.
   only reach administrators. Values stored earlier for keys the form no longer
   offers appear in the JSON box and stay harmless: the app ignores keys it does
   not know.
+- **Start time (0.17.0):** app setting `startTimeout` (whole seconds from play to the first picture before the
+  app gives up, `10` to `300`; app default `60`), offered in the form under Wiedergabe & Steuerung.
+- **Theme music (0.17.0):** app settings `themeMusicHome` and `themeMusicDetail` (`true`/`false`, app default
+  `true`) and `themeMusicVolume` (percent, `0` to `100`, app default `30`), TV only, offered in the same place.
 - **Hide watched on the home (0.16.0):** app setting `homeHideWatched` (`true`: the discovery rows
   of the home leave out watched films and fully watched series; app default `true`), offered in the form
   under Aussehen. Served like the other settings, left out while unset.
@@ -31,12 +35,13 @@ the app used before; the routes keep the same shape under `/StealthFin`.
   offered in the form next to the skip lengths.
 - **Libraries kept off the home:** pick libraries by name in the dashboard; their
   titles stay out of Continue watching, Next up and the recently added or
-  released rows on every device. Served to the app as the locked setting
-  `homeExcludedLibraries`.
+  released rows on every device. Served to the app as the setting
+  `homeExcludedLibraries`, locked (default) or, since 0.17.0, as a default the user may change.
 - **Libraries without «Abspielen» and «Zufällig» (0.11.0):** pick libraries by name
   in the dashboard («Abspielen und Zufällig ausblenden in»); their pages show no
   «Abspielen» and «Zufällig» buttons in the app. Served in `config/resolved` as the
-  locked setting `libraryPlayHidden`: `{ "locked": true, "value": ["<name>", ...] }`
+  setting `libraryPlayHidden`: `{ "locked": true, "value": ["<name>", ...] }`
+  (locked by default; since 0.17.0 it can be a default the user may change)
   (names trimmed, distinct ignoring case; left out when the list is empty).
 - **Home rows:** group «Startseite» on the dashboard page: rows (title, kind
   library query / next up / latest, library, item types, sort, filter, limit,

@@ -208,30 +208,13 @@ public partial class StealthFinController : ControllerBase
 
         var settings = node as JsonObject ?? new JsonObject();
 
-        // Not part of the free-form JSON: set on the page as a list of
-        // libraries, and always locked, so the app cannot show them again.
-        var excluded = Plugin.Instance?.Configuration.HomeExcludedLibraries?
-            .Where(n => !string.IsNullOrWhiteSpace(n))
-            .Select(n => n.Trim())
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToArray();
-        if (excluded is { Length: > 0 })
-        {
-            var names = new JsonArray();
-            foreach (var name in excluded)
-            {
-                names.Add(JsonValue.Create(name));
-            }
-
-            settings["homeExcludedLibraries"] = new JsonObject
-            {
-                ["locked"] = true,
-                ["value"] = names,
-            };
-        }
+        // Not part of the free-form JSON: set on the page as lists of libraries,
+        // each either locked or a default the user may change in the app.
+        var lists = Plugin.Instance?.Configuration;
+        AddList(settings, "homeExcludedLibraries", lists?.HomeExcludedLibraries, lists?.HomeExcludedLibrariesLocked ?? true);
 
         // Libraries whose pages show no "Play" and "Shuffle" buttons in the app.
-        AddLockedList(settings, "libraryPlayHidden", Plugin.Instance?.Configuration.LibraryPlayHidden);
+        AddList(settings, "libraryPlayHidden", lists?.LibraryPlayHidden, lists?.LibraryPlayHiddenLocked ?? true);
 
         // The home rows set on the page, in the form the app reads them. Left
         // out while the built-in home is on, so the app builds its own.
@@ -260,7 +243,6 @@ public partial class StealthFinController : ControllerBase
         return settings;
     }
 
-    /// <summary>Sets <paramref name="key"/> to the non-empty, trimmed, distinct <paramref name="items"/>, locked; nothing when there are none.</summary>
     /// <summary>The page's home rows as the app's <c>home.sections</c>.</summary>
     internal static JsonArray HomeSections(IEnumerable<HomeRow> rows, IReadOnlyList<(string Id, string Name, string Type)> libraries)
     {
@@ -389,7 +371,8 @@ public partial class StealthFinController : ControllerBase
         return sections;
     }
 
-    internal static void AddLockedList(JsonObject settings, string key, string[]? items)
+    /// <summary>Sets <paramref name="key"/> to the non-empty, trimmed, distinct <paramref name="items"/>; nothing when there are none.</summary>
+    internal static void AddList(JsonObject settings, string key, string[]? items, bool locked)
     {
         var list = items?
             .Where(n => !string.IsNullOrWhiteSpace(n))
@@ -409,7 +392,7 @@ public partial class StealthFinController : ControllerBase
 
         settings[key] = new JsonObject
         {
-            ["locked"] = true,
+            ["locked"] = locked,
             ["value"] = array,
         };
     }

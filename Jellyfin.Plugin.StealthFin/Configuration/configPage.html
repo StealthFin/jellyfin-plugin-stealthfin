@@ -95,12 +95,21 @@
       // A category is a page of the app's settings, a group a card on it.
       // A field is [key, label, type, choices, alias, hint, unit]; type is
       // bool | number | text | choice | libs | libopts (choices: [value, label]).
+      // A number may end with [min, max]: then only whole numbers in that range.
       var CATS = [
         {"title":"Wiedergabe & Steuerung","groups":[
           {"title":"Mediensteuerung","hint":"","custom":"","fields":[
             ["forwardSkipTime", "Vorspullänge", "number", null, null, "", "s"],
             ["rewindSkipTime", "Rückspullänge", "number", null, null, "", "s"],
             ["pauseRewindTime", "Nach Pause zurückspulen", "choice", [["0", "Aus"], ["3", "3 s"], ["5", "5 s"], ["10", "10 s"], ["15", "15 s"]], null, "Der Player springt nach einer Pause so viele Sekunden zurück, bevor er weiterspielt. Vorgabe der App: Aus.", ""]
+          ]},
+          {"title":"Filmstart","hint":"","custom":"","fields":[
+            ["startTimeout", "Wartezeit beim Filmstart", "number", null, null, "So lange wartet die App nach «Abspielen» auf das erste Bild (Platten-Animation mit Timer), dann bricht sie den Start mit einer Meldung ab. 10 bis 300 Sekunden, ganze Zahl. Schlafende Platten brauchen oft 10 bis 15 Sekunden. Vorgabe der App: 60.", "s", [10, 300]]
+          ]},
+          {"title":"Titelmusik (TV)","hint":"Die App spielt auf dem TV die Titelmusik eines Films oder einer Serie im Loop. Beim Abspielen und beim Verlassen der App ist sie still.","custom":"","fields":[
+            ["themeMusicHome", "Titelmusik auf der Startseite", "bool", null, null, "Vorgabe der App: Ein.", ""],
+            ["themeMusicDetail", "Titelmusik auf der Detailseite", "bool", null, null, "Vorgabe der App: Ein.", ""],
+            ["themeMusicVolume", "Lautstärke der Titelmusik", "number", null, null, "0 bis 100, ganze Zahl. Gilt nur für die Titelmusik. Vorgabe der App: 30.", "%", [0, 100]]
           ]}
         ]},
         {"title":"Audio & Untertitel","groups":[
@@ -116,9 +125,9 @@
           {"title":"Gesehenes","hint":"","custom":"","fields":[
             ["homeHideWatched", "Gesehenes auf der Startseite ausblenden", "bool", null, null, "Ob die Entdecken-Reihen der Startseite («Zuletzt hinzugefügt», «Kürzlich erschienen», «Neu in …», Genre- und eigene Reihen) gesehene Filme und ganz gesehene Serien weglassen. «Weiterschauen», «Als Nächstes», Favoriten, Bibliothek und Suche zeigen sie immer. Vorgabe der App: Ein.", ""]
           ]},
-          {"title":"Vom Server von der Startseite ausgeschlossen","hint":"Titel dieser Bibliotheken erscheinen auf keinem Gerät in «Weiterschauen», «Als Nächstes» und den «Zuletzt hinzugefügt»- und «Kürzlich erschienen»-Reihen (z. B. eine Musikvideo-Bibliothek, die als Serien-Bibliothek geführt ist). In der Bibliothek selbst und in der Suche bleiben sie sichtbar. Der Wert ist in der App fest.","custom":"libraries","fields":[
+          {"title":"Vom Server von der Startseite ausgeschlossen","hint":"Titel dieser Bibliotheken erscheinen auf keinem Gerät in «Weiterschauen», «Als Nächstes» und den «Zuletzt hinzugefügt»- und «Kürzlich erschienen»-Reihen (z. B. eine Musikvideo-Bibliothek, die als Serien-Bibliothek geführt ist). In der Bibliothek selbst und in der Suche bleiben sie sichtbar. «Vorgabe»: in der App änderbar, «Fest»: nicht.","custom":"libraries","fields":[
           ]},
-          {"title":"Abspielen und Zufällig ausblenden in","hint":"Diese Bibliotheken zeigen in der App keine Knöpfe \"Abspielen\" und \"Zufällig\". Der Wert ist in der App fest.","custom":"playlibs","fields":[
+          {"title":"Abspielen und Zufällig ausblenden in","hint":"Diese Bibliotheken zeigen in der App keine Knöpfe \"Abspielen\" und \"Zufällig\". «Vorgabe»: in der App änderbar, «Fest»: nicht.","custom":"playlibs","fields":[
           ]},
           {"title":"Startseite","hint":"Reihen der Startseite in der App. Ist «Eingebaute Startseite verwenden» an, baut die App ihre eigene Startseite und diese Liste gilt nicht. Sonst besteht die Startseite auf jedem Gerät aus genau diesen Reihen, von oben nach unten. «Weiterschauen» und «Als Nächstes» zusammen ergeben die kombinierte Reihe der App. Die Bibliotheken, die oben von der Startseite ausgeschlossen sind, gelten auch hier. Der Wert ist in der App fest.","custom":"homerows","fields":[
           ]}
@@ -214,6 +223,7 @@
         if (f[2] === 'number') {
           var n = Number(raw);
           if (raw.trim() === '' || !isFinite(n)) return { problem: '„' + f[1] + '“ braucht eine Zahl.' };
+          if (f[7] && (n % 1 !== 0 || n < f[7][0] || n > f[7][1])) return { problem: '„' + f[1] + '“ braucht eine ganze Zahl von ' + f[7][0] + ' bis ' + f[7][1] + '.' };
           return { value: n };
         }
         if (f[2] === 'choice') {
@@ -226,8 +236,8 @@
       }
 
       function customGroup(kind) {
-        if (kind === 'libraries') return '<div class="sf-card sf-body"><div id="SfExcludedLibs" class="sf-libs"></div></div>';
-        if (kind === 'playlibs') return '<div class="sf-card sf-body"><div id="SfPlayHiddenLibs" class="sf-libs"></div></div>';
+        if (kind === 'libraries') return '<div class="sf-card"><div class="sf-row"><div><div class="sf-label">In der App</div></div><div><select id="SfExcludedLocked"><option value="false">Vorgabe</option><option value="true">Fest</option></select></div><div></div></div><div class="sf-body"><div id="SfExcludedLibs" class="sf-libs"></div></div></div>';
+        if (kind === 'playlibs') return '<div class="sf-card"><div class="sf-row"><div><div class="sf-label">In der App</div></div><div><select id="SfPlayHiddenLocked"><option value="false">Vorgabe</option><option value="true">Fest</option></select></div><div></div></div><div class="sf-body"><div id="SfPlayHiddenLibs" class="sf-libs"></div></div></div>';
         if (kind === 'homerows') {
           return '<div class="sf-card">' +
             '<div class="sf-row"><div><div class="sf-label">Eingebaute Startseite verwenden</div>' +
@@ -469,6 +479,8 @@
           fill(settings);
           excluded = (config.HomeExcludedLibraries || []).slice();
           playHidden = (config.LibraryPlayHidden || []).slice();
+          page.querySelector('#SfExcludedLocked').value = config.HomeExcludedLibrariesLocked === false ? 'false' : 'true';
+          page.querySelector('#SfPlayHiddenLocked').value = config.LibraryPlayHiddenLocked === false ? 'false' : 'true';
           page.querySelector('#SfHomeBuiltIn').value = config.HomeUseBuiltIn ? 'true' : 'false';
           homeRows = (config.HomeRows && config.HomeRows.length ? config.HomeRows : templateRows()).map(function (r) { return JSON.parse(JSON.stringify(r)); });
           renderHome();
@@ -504,6 +516,8 @@
           config.SettingsJson = JSON.stringify(result.settings);
           config.HomeExcludedLibraries = readLibs();
           config.LibraryPlayHidden = readLibs('sf-playlib');
+          config.HomeExcludedLibrariesLocked = page.querySelector('#SfExcludedLocked').value === 'true';
+          config.LibraryPlayHiddenLocked = page.querySelector('#SfPlayHiddenLocked').value === 'true';
           config.HomeUseBuiltIn = page.querySelector('#SfHomeBuiltIn').value === 'true';
           config.HomeRows = readHomeRows();
           config.PrerenderEnabled = page.querySelector('#PrerenderEnabled').checked;

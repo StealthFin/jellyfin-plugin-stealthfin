@@ -20,11 +20,17 @@ public class PluginConfiguration : BasePluginConfiguration
     /// </summary>
     public string[] HomeExcludedLibraries { get; set; } = [];
 
+    /// <summary>True (the default): the user cannot change <see cref="HomeExcludedLibraries"/> in the app. False: it is a default.</summary>
+    public bool HomeExcludedLibrariesLocked { get; set; } = true;
+
     /// <summary>
     /// Names of libraries whose pages show no "Play" and "Shuffle" buttons in
     /// the app. Compared ignoring case.
     /// </summary>
     public string[] LibraryPlayHidden { get; set; } = [];
+
+    /// <summary>True (the default): the user cannot change <see cref="LibraryPlayHidden"/> in the app. False: it is a default.</summary>
+    public bool LibraryPlayHiddenLocked { get; set; } = true;
 
     /// <summary>
     /// True: the app shows its built-in home and the rows are not sent.

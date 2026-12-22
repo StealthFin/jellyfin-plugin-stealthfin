@@ -67,7 +67,7 @@ pass "badge served without sign-in as png"
 [ "$(code $BASE/StealthFin/v1/config/resolved)" = 401 ] || fail "settings without token"
 get /StealthFin/v1/config/resolved "${U[@]}" | py 'assert sorted(d)==["home"], d' || fail "fresh settings hold more than the default home"
 CONF=$(get /Plugins/$PID/Configuration "${A[@]}")
-SET='{"episodeImage":{"locked":true,"value":"episode"},"detailPoster":{"locked":false,"value":true},"homeHideWatched":{"locked":true,"value":false},"defaultBitrate":{"locked":true,"value":null},"seerr":{"url":"https://seerr.example","apiKey":"abc","nested":{"password":"x","keep":1}}}'
+SET='{"episodeImage":{"locked":true,"value":"episode"},"detailPoster":{"locked":false,"value":true},"homeHideWatched":{"locked":true,"value":false},"startTimeout":{"locked":true,"value":20},"themeMusicHome":{"locked":false,"value":false},"themeMusicDetail":{"locked":true,"value":true},"themeMusicVolume":{"locked":false,"value":45},"defaultBitrate":{"locked":true,"value":null},"seerr":{"url":"https://seerr.example","apiKey":"abc","nested":{"password":"x","keep":1}}}'
 echo "$CONF" | python3 -c "import json,sys;c=json.load(sys.stdin);c['SettingsJson']=sys.argv[1];print(json.dumps(c))" "$SET" |
   curl -sf -X POST $BASE/Plugins/$PID/Configuration -H "$H" "${A[@]}" -d @- >/dev/null
 get /StealthFin/v1/config/resolved "${A[@]}" | py 'assert d["seerr"]["apiKey"]=="abc" and d["seerr"]["nested"]["password"]=="x", d' || fail "admin lacks secrets"
@@ -76,6 +76,11 @@ get /StealthFin/config "${U[@]}" | py 'assert d["settings"]["seerr"]["url"]=="ht
 get /StealthFin/v1/config/resolved "${U[@]}" | py 'assert d["episodeImage"]=={"locked":True,"value":"episode"}, d' || fail "episodeImage not in config/resolved"
 get /StealthFin/v1/config/resolved "${U[@]}" | py 'assert d["detailPoster"]=={"locked":False,"value":True}, d' || fail "detailPoster not in config/resolved"
 get /StealthFin/v1/config/resolved "${U[@]}" | py 'assert d["homeHideWatched"]=={"locked":True,"value":False}, d' || fail "homeHideWatched not in config/resolved"
+get /StealthFin/v1/config/resolved "${U[@]}" | py 'assert d["startTimeout"]=={"locked":True,"value":20} and d["themeMusicHome"]=={"locked":False,"value":False} and d["themeMusicDetail"]=={"locked":True,"value":True} and d["themeMusicVolume"]=={"locked":False,"value":45}, d' || fail "startTimeout or theme music not in config/resolved"
+echo "$CONF" | python3 -c "import json,sys;c=json.load(sys.stdin);assert c['HomeExcludedLibrariesLocked'] and c['LibraryPlayHiddenLocked'];c['HomeExcludedLibraries']=['Movies'];c['LibraryPlayHidden']=['Movies'];c['LibraryPlayHiddenLocked']=False;print(json.dumps(c))" |
+  curl -sf -X POST $BASE/Plugins/$PID/Configuration -H "$H" "${A[@]}" -d @- >/dev/null
+get /StealthFin/v1/config/resolved "${U[@]}" | py 'assert d["homeExcludedLibraries"]=={"locked":True,"value":["Movies"]} and d["libraryPlayHidden"]=={"locked":False,"value":["Movies"]}, d' || fail "library lists: locked or default"
+echo "$CONF" | curl -sf -X POST $BASE/Plugins/$PID/Configuration -H "$H" "${A[@]}" -d @- >/dev/null
 pass "settings: admin gets secrets, viewer redacted, legacy route wraps them"
 
 # --- Home rows -----------------------------------------------------------------
