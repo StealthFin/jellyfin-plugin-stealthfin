@@ -15,6 +15,7 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
     public void RegisterServices(IServiceCollection serviceCollection, IServerApplicationHost applicationHost)
     {
         serviceCollection.AddSingleton<UserStore>();
+        serviceCollection.AddSingleton<PackageStore>();
         serviceCollection.AddScoped<IEventConsumer<UserDeletedEventArgs>, UserDeletedConsumer>();
         serviceCollection.AddSingleton<Images.ImagePrerenderer>();
         serviceCollection.AddHostedService(sp => sp.GetRequiredService<Images.ImagePrerenderer>());

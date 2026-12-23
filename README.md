@@ -75,6 +75,10 @@ the app used before; the routes keep the same shape under `/StealthFin`.
   settings a user changed in the app (key to value), so every device of the
   account shows them. PUT merges `values` and drops the keys in `remove`;
   credential-like keys are refused.
+- **Data of the app per account:** `GET/PUT /StealthFin/v1/data/mine/{name}` keep a text of the app for the account, so
+  that all its devices share it. The plugin stores it as it is and never looks into it. GET answers `{ revision, data }`,
+  0 and null if there is none. PUT sends `data` with the `revision` it has read; if another device has written since, the
+  answer is 409 with what is stored. At most 10 names per account and 256 KB each.
 - **Conversion info:** `GET /StealthFin/v1/playback/conversion?playSessionId=…` tells the device that plays what the
   server started its running conversion with: `{ version, video: { copied, encoder, hardware, decoder }, audio:
   { copied, encoder, hardware } }`. `hardware` is about the encoder, `none` for software; `decoder` is `software` or the
@@ -106,8 +110,9 @@ the app used before; the routes keep the same shape under `/StealthFin`.
 Pushes, the notification choices, awaited titles, the dynamic-range route and the
 language lists were taken out in 0.13.0: the app does not use them.
 
-Data lives in `<config>/plugins/configurations/StealthFin/<userId>.json` and is
-deleted together with the account.
+Data lives in `<config>/plugins/configurations/StealthFin/`: `<userId>.json` has
+the settings, `<userId>.packages.json` the data of the app. Both are deleted
+together with the account.
 
 ## API
 
@@ -119,6 +124,7 @@ token's account. Answers are camelCase JSON.
 | GET | `/StealthFin/ClientIcon` | App badge (PNG), no sign-in |
 | GET | `/StealthFin/v1/config/resolved` | Settings for the caller |
 | GET/PUT | `/StealthFin/v1/settings/mine` | The account's own settings, for all its devices |
+| GET/PUT | `/StealthFin/v1/data/mine/{name}` | A text of the app for the account, for all its devices |
 | GET | `/StealthFin/config` | `{ "settings": … }`, for older apps |
 
 ## Build and test

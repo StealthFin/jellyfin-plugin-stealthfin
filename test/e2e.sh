@@ -131,6 +131,27 @@ get /StealthFin/v1/settings/mine "${A[@]}" | py 'assert d=={"values":{}}, d' || 
 [ "$(code -X PUT $BASE/StealthFin/v1/settings/mine "${U[@]}" -H "$H" -d '{"values":{"bad key":1}}')" = 400 ] || fail "a bad key is stored"
 pass "own settings: per account, merged, no credentials"
 
+# --- Data of the app, for all devices of the account ----------------------------
+PACKAGE=$BASE/StealthFin/v1/data/mine/clips
+[ "$(code $PACKAGE)" = 401 ] || fail "app data without token"
+curl -sf $PACKAGE "${U[@]}" | py 'assert d=={"revision":0,"data":None}, d' || fail "app data starts empty"
+curl -sf -X PUT $PACKAGE "${U[@]}" -H "$H" -d '{"revision":0,"data":"{\"a\":1}"}' | py 'assert d=={"revision":1}, d' || fail "app data write"
+curl -sf $PACKAGE "${U[@]}" | py 'assert d=={"revision":1,"data":"{\"a\":1}"}, d' || fail "app data read"
+[ "$(code -X PUT $PACKAGE "${U[@]}" -H "$H" -d '{"revision":0,"data":"old"}')" = 409 ] || fail "app data overwrites another device"
+curl -s -X PUT $PACKAGE "${U[@]}" -H "$H" -d '{"revision":0,"data":"old"}' | py 'assert d["revision"]==1 and d["data"], d' || fail "conflict without the stored state"
+curl -sf $PACKAGE "${A[@]}" | py 'assert d=={"revision":0,"data":None}, d' || fail "app data leaks to another account"
+[ "$(code $BASE/StealthFin/v1/data/mine/Bad_Name "${U[@]}")" = 400 ] || fail "a bad name"
+[ "$(code -X PUT $PACKAGE "${U[@]}" -H "$H" -d '{"revision":1,"data":{"a":1}}')" = 400 ] || fail "app data that is no text"
+python3 -c 'import json;print(json.dumps({"revision":1,"data":"x"*(256*1024+1)}))' >"${TMPDIR:-/tmp}/sf-large.json"
+[ "$(code -X PUT $PACKAGE "${U[@]}" -H "$H" -d @"${TMPDIR:-/tmp}/sf-large.json")" = 413 ] || fail "app data without a limit"
+python3 -c 'import json;print(json.dumps({"revision":1,"data":"x"*(3*1024*1024)}))' >"${TMPDIR:-/tmp}/sf-large.json"
+LARGE=$(code -X PUT $PACKAGE "${U[@]}" -H "$H" -d @"${TMPDIR:-/tmp}/sf-large.json")
+# Refused before it is read: the server makes a 500 of it. A 413 is our own answer, after reading.
+[ "$LARGE" = 500 ] || fail "a large request is read as a whole ($LARGE)"
+curl -sf $PACKAGE "${U[@]}" | py 'assert d["revision"]==1, d' || fail "a refused request changed something"
+rm -f "${TMPDIR:-/tmp}/sf-large.json"
+pass "app data: per account, no lost changes, limited"
+
 if [ -n "${E2E_HARDWARE:-}" ]; then
   get /System/Configuration/encoding "${A[@]}" | python3 -c "import json,sys;c=json.load(sys.stdin);c['HardwareAccelerationType']=sys.argv[1];c['EnableHardwareEncoding']=True;c['HardwareDecodingCodecs']=['h264','hevc'];print(json.dumps(c))" "$E2E_HARDWARE" |
     curl -sf -X POST $BASE/System/Configuration/encoding -H "$H" "${A[@]}" -d @- >/dev/null
@@ -177,9 +198,10 @@ get "$ROUTE?playSessionId=$PLAY" "${U[@]}" | py 'assert d["video"]["copied"] and
 pass "conversion info: what really runs, only for the device that plays, no paths"
 
 # --- Account deleted ----------------------------------------------------------
+[ -f "$DATA/${VIEWERID//-/}.packages.json" ] || fail "app data is not in a file of its own"
 curl -sf -X DELETE $BASE/Users/$VIEWERID "${A[@]}" >/dev/null
 sleep 1
-[ ! -f "$DATA/${VIEWERID//-/}.json" ] || fail "data kept after account deleted"
+ls "$DATA/${VIEWERID//-/}"* >/dev/null 2>&1 && fail "data kept after account deleted"
 pass "data deleted with the account"
 
 echo "all passed"
