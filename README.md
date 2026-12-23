@@ -107,8 +107,28 @@ the app used before; the routes keep the same shape under `/StealthFin`.
   parallelism (1 up to half the logical cores of the server) and the pause per item are set in the dashboard.
   Progress is kept in `<data>/StealthFin/prerender-state.json`. Cache files of
   the older size list (0.7 and 0.8) stay in the server's cache until it cleans it.
-Pushes, the notification choices, awaited titles, the dynamic-range route and the
-language lists were taken out in 0.13.0: the app does not use them.
+- **Dynamic range of a library (0.23.0):** `GET /StealthFin/v1/library/video-ranges?parentId=<library>[&parentId=…]`
+  (also comma separated; 1 to 50 libraries, else 400) tells the app which films and episodes are SDR, HDR10, HDR10+, HLG or
+  Dolby Vision, for its filter. Answer: `{ "version": 1, "kinds": ["SDR","HDR10","HDR10Plus","HLG","DV"], "libraries":
+  [<ids served>], "items": [[<item id>, <kind>], …] }`, ids as 32 hex digits. Items are films and episodes, each with the
+  range of its first video stream, followed by series pairs. Decision: for every series with episodes the account may see, `items`
+  also holds one pair `[<series id>, <kind>]` per kind among those episodes (a series with SDR and DV episodes appears
+  twice), each pair once; the episodes stay in the list. The pairs are built from the episodes this account may see
+  on this request (the memory holds only each episode's series, not who may see it), so nothing about a blocked episode shows; a series the account may
+  not see gets no pair. Items without a video stream or without a known range are
+  left out. Only ids of libraries the account may see count as `parentId`; any other id (a folder inside a library, the
+  root, a library the account may not see, an unknown id) is missing from `libraries` and gives no items, without an
+  error, like an invisible library. An empty `parentId` value is a 400. Every account gets only what it may see itself
+  (library access, age limit). The range is the server's own
+  (`VideoRangeType` of the stored stream data); Dolby Vision the server marks out of spec counts as its base layer. When an
+  item has several versions or video tracks, only the first video stream (lowest index) of the item itself, its main
+  version, counts. The plugin reads only what the server already stored (no file is opened) and no path or file name is in
+  the answer or the log. What was read per item (range kind, or none for an item without a video stream, and the series of an
+  episode) is kept in memory, one reader at a time, and dropped for every item the library reports as added, changed or
+  removed (a removed series takes its episodes along, any other removed folder clears all); a change during a read only keeps
+  the affected items out of memory. The lists of items per account are not kept. The answer carries `Server-Timing` (`ranges`, in ms). Needs no
+  setting.
+Pushes, the notification choices, awaited titles and the language lists were taken out in 0.13.0: the app does not use them.
 
 Data lives in `<config>/plugins/configurations/StealthFin/`: `<userId>.json` has
 the settings, `<userId>.packages.json` the data of the app. Both are deleted
@@ -123,6 +143,7 @@ token's account. Answers are camelCase JSON.
 |---|---|---|
 | GET | `/StealthFin/ClientIcon` | App badge (PNG), no sign-in |
 | GET | `/StealthFin/v1/config/resolved` | Settings for the caller |
+| GET | `/StealthFin/v1/library/video-ranges?parentId=…` | Dynamic range (SDR, HDR10, HDR10Plus, HLG, DV) of films and episodes of 1 to 50 libraries |
 | GET/PUT | `/StealthFin/v1/settings/mine` | The account's own settings, for all its devices |
 | GET/PUT | `/StealthFin/v1/data/mine/{name}` | A text of the app for the account, for all its devices |
 | GET | `/StealthFin/config` | `{ "settings": … }`, for older apps |
