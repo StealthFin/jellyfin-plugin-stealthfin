@@ -7,6 +7,7 @@ using Jellyfin.Data;
 using Jellyfin.Database.Implementations.Entities;
 using Jellyfin.Database.Implementations.Enums;
 using Jellyfin.Plugin.StealthFin.Configuration;
+using Jellyfin.Plugin.StealthFin.Library;
 using Jellyfin.Plugin.StealthFin.Playback;
 using Jellyfin.Plugin.StealthFin.Store;
 using MediaBrowser.Controller.Library;
@@ -30,6 +31,7 @@ public partial class StealthFinController : ControllerBase
 
     private readonly UserStore _store;
     private readonly PackageStore _packages;
+    private readonly VideoRanges _videoRanges;
     private readonly IUserManager _userManager;
     private readonly ILibraryManager _libraryManager;
     private readonly ITranscodeManager _transcodeManager;
@@ -38,6 +40,7 @@ public partial class StealthFinController : ControllerBase
     public StealthFinController(
         UserStore store,
         PackageStore packages,
+        VideoRanges videoRanges,
         IUserManager userManager,
         ILibraryManager libraryManager,
         ITranscodeManager transcodeManager,
@@ -45,6 +48,7 @@ public partial class StealthFinController : ControllerBase
     {
         _store = store;
         _packages = packages;
+        _videoRanges = videoRanges;
         _userManager = userManager;
         _libraryManager = libraryManager;
         _transcodeManager = transcodeManager;

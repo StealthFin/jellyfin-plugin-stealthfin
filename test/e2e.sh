@@ -197,6 +197,100 @@ conversion true
 get "$ROUTE?playSessionId=$PLAY" "${U[@]}" | py 'assert d["video"]["copied"] and "decoder" not in d["video"] and not d["audio"]["copied"], d' || fail "conversion info: copied picture"
 pass "conversion info: what really runs, only for the device that plays, no paths"
 
+# --- Dynamic range of a library ------------------------------------------------
+RANGES=/StealthFin/v1/library/video-ranges
+# mkvideo <dir> <file name> <sdr|hdr10|hlg>: a 2 second test video with that range
+mkvideo() {
+  local params="" dir; dir=$(dirname "$1/$2")
+  case $3 in
+    hdr10) params="colorprim=bt2020:transfer=smpte2084:colormatrix=bt2020nc" ;;
+    hlg) params="colorprim=bt2020:transfer=arib-std-b67:colormatrix=bt2020nc" ;;
+  esac
+  if [ "$3" = sdr ]; then
+    docker exec $NAME sh -c "mkdir -p '$dir' && /usr/lib/jellyfin-ffmpeg/ffmpeg -v error -y -f lavfi -i testsrc2=size=320x180:rate=25 -t 2 -c:v libx264 -preset ultrafast -pix_fmt yuv420p -an '$1/$2'" || fail "test video $3"
+  else
+    docker exec $NAME sh -c "mkdir -p '$dir' && /usr/lib/jellyfin-ffmpeg/ffmpeg -v error -y -f lavfi -i testsrc2=size=320x180:rate=25 -t 2 -c:v libx265 -preset ultrafast -pix_fmt yuv420p10le -x265-params '$params:log-level=error' -an '$1/$2'" || fail "test video $3"
+  fi
+}
+# Every film gets a rating of its own, so that no rating found on the internet changes the test.
+nfo() { docker exec $NAME sh -c "printf '<$2><mpaa>$3</mpaa></$2>' > '$1.nfo'"; }
+mkvideo /media/hdr "Ten (2020)/Ten (2020).mkv" hdr10
+mkvideo /media/hdr "Loop (2020)/Loop (2020).mkv" hlg
+mkvideo /media/hdr "Plain (2020)/Plain (2020).mkv" sdr
+mkvideo /media/hdr "Adult (2020)/Adult (2020).mkv" hdr10
+nfo "/media/hdr/Ten (2020)/Ten (2020)" movie PG
+nfo "/media/hdr/Loop (2020)/Loop (2020)" movie PG
+nfo "/media/hdr/Plain (2020)/Plain (2020)" movie PG
+nfo "/media/hdr/Adult (2020)/Adult (2020)" movie R
+nfo "/media/movies/Test -codec:v:0 film (2020)/Test -codec:v:0 film (2020)" movie PG
+mkvideo /media/secret "Hidden (2020)/Hidden (2020).mkv" hdr10
+nfo "/media/secret/Hidden (2020)/Hidden (2020)" movie PG
+mkvideo "/media/shows/Show (2020)/Season 1" "Show (2020) S01E01.mkv" hdr10
+mkvideo "/media/shows/Show (2020)/Season 1" "Show (2020) S01E02.mkv" sdr
+nfo "/media/shows/Show (2020)/tvshow" tvshow PG
+# The second episode (SDR) is above the viewer's age limit: the series has no SDR pair for the viewer.
+nfo "/media/shows/Show (2020)/Season 1/Show (2020) S01E02" episodedetails R
+for lib in "Hdr:movies:/media/hdr" "Secret:movies:/media/secret" "Shows:tvshows:/media/shows"; do
+  IFS=: read -r n t pth <<<"$lib"
+  curl -sf -X POST "$BASE/Library/VirtualFolders?name=$n&collectionType=$t&paths=$pth&refreshLibrary=false" "${A[@]}" >/dev/null
+done
+folder() { get /Library/VirtualFolders "${A[@]}" | py "print([f['ItemId'] for f in d if f['Name']=='$1'][0])"; }
+LHDR=$(folder Hdr); LSECRET=$(folder Secret); LSHOWS=$(folder Shows); LMOVIES=$(folder Movies)
+# The viewer sees Movies, Hdr and Shows, not Secret, and no film above a PG rating.
+get /Users/$VIEWERID "${A[@]}" | python3 -c "import json,sys;p=json.load(sys.stdin)['Policy'];p['EnableAllFolders']=False;p['EnabledFolders']=sys.argv[1:];p['MaxParentalRating']=10;p['BlockUnratedItems']=[];print(json.dumps(p))" "$LMOVIES" "$LHDR" "$LSHOWS" |
+  curl -sf -X POST $BASE/Users/$VIEWERID/Policy -H "$H" "${A[@]}" -d @- >/dev/null
+curl -sf -X POST $BASE/Library/Refresh "${A[@]}" >/dev/null
+for _ in $(seq 90); do
+  N=$(get "/Items?recursive=true&includeItemTypes=Movie,Episode&userId=$ADMINID" "${A[@]}" | py 'print(sum(1 for x in d["Items"] if x.get("RunTimeTicks")))')
+  [ "$N" -ge 8 ] && break; sleep 2
+done
+[ "$N" -ge 8 ] || fail "range test videos not in the library ($N)"
+names() { get "/Items?recursive=true&includeItemTypes=Movie,Episode,Series&fields=Path&userId=$ADMINID" "${A[@]}" | py 'print(json.dumps({x["Id"]:x["Path"].split("/")[-1].split(" ")[0]+(str(x["IndexNumber"]) if x["Type"]=="Episode" else "") for x in d["Items"]}))'; }
+NAMES=$(names)
+# kinds <json answer> -> "name:kind" sorted
+kinds() { echo "$1" | NAMES="$NAMES" py 'import os;n=json.loads(os.environ["NAMES"]);print(",".join(sorted(n[i]+":"+k for i,k in d["items"])))'; }
+
+[ "$(code "$BASE$RANGES?parentId=$LHDR")" = 401 ] || fail "ranges without token"
+[ "$(code "$BASE$RANGES" "${U[@]}")" = 400 ] || fail "ranges without parentId"
+[ "$(code "$BASE$RANGES?parentId=nonsense" "${U[@]}")" = 400 ] || fail "ranges with a bad parentId"
+MANY=$(python3 -c 'import uuid;print("&".join("parentId="+uuid.uuid4().hex for _ in range(51)))')
+[ "$(code "$BASE$RANGES?$MANY" "${U[@]}")" = 400 ] || fail "ranges with 51 libraries"
+MANY=$(python3 -c 'import uuid;print("&".join("parentId="+uuid.uuid4().hex for _ in range(50)))')
+[ "$(code "$BASE$RANGES?$MANY" "${U[@]}")" = 200 ] || fail "ranges with 50 libraries"
+
+ADM=$(get "$RANGES?parentId=$LHDR" "${A[@]}")
+echo "     $ADM"
+echo "$ADM" | LHDR="$LHDR" py 'import os;assert d["version"]==1 and d["kinds"]==["SDR","HDR10","HDR10Plus","HLG","DV"] and d["libraries"]==[os.environ["LHDR"]] and all(len(i)==2 for i in d["items"]), d' || fail "ranges: shape"
+[ "$(kinds "$ADM")" = "Adult:HDR10,Loop:HLG,Plain:SDR,Ten:HDR10" ] || fail "ranges of the admin: $(kinds "$ADM")"
+VIEW=$(get "$RANGES?parentId=$LHDR,$LSECRET" "${U[@]}")
+echo "$VIEW" | LHDR="$LHDR" py 'import os;assert d["libraries"]==[os.environ["LHDR"]], d' || fail "ranges: a library the viewer may not see is served"
+[ "$(kinds "$VIEW")" = "Loop:HLG,Plain:SDR,Ten:HDR10" ] || fail "ranges of the viewer: $(kinds "$VIEW")"
+get "$RANGES?parentId=$LSECRET" "${U[@]}" | py 'assert d["libraries"]==[] and d["items"]==[], d' || fail "ranges of a library the viewer may not see"
+get "$RANGES?parentId=$LSECRET" "${A[@]}" | py 'assert len(d["items"])==1 and d["items"][0][1]=="HDR10", d' || fail "ranges of the secret library for the admin"
+SHOWS=$(get "$RANGES?parentId=$LSHOWS&parentId=$LMOVIES" "${U[@]}")
+[ "$(kinds "$SHOWS")" = "Show1:HDR10,Show:HDR10,Test:SDR" ] || fail "ranges of episodes, series and the first library (viewer): $(kinds "$SHOWS")"
+ADMSHOWS=$(get "$RANGES?parentId=$LSHOWS" "${A[@]}")
+[ "$(kinds "$ADMSHOWS")" = "Show1:HDR10,Show2:SDR,Show:HDR10,Show:SDR" ] || fail "series with mixed episodes: one pair per kind: $(kinds "$ADMSHOWS")"
+case $ADM$VIEW$SHOWS in *media*|*mkv*|*Ten*|*Test*) fail "ranges give a path or a name away" ;; esac
+# A later change of the library shows at once (the answer is kept in memory until then).
+mkvideo /media/hdr "Late (2020)/Late (2020).mkv" hlg
+nfo "/media/hdr/Late (2020)/Late (2020)" movie PG
+curl -sf -X POST $BASE/Library/Refresh "${A[@]}" >/dev/null
+for _ in $(seq 60); do
+  [ "$(get "$RANGES?parentId=$LHDR" "${U[@]}" | py 'print(len(d["items"]))')" = 4 ] && break; sleep 2
+done
+NAMES=$(names)
+[ "$(kinds "$(get "$RANGES?parentId=$LHDR" "${U[@]}")")" = "Late:HLG,Loop:HLG,Plain:SDR,Ten:HDR10" ] || fail "ranges after a new film"
+mkvideo /media/hdr "Ten (2020)/Ten (2020).mkv" hlg
+docker exec $NAME touch -d '2030-01-01' "/media/hdr/Ten (2020)/Ten (2020).mkv"
+curl -sf -X POST "$BASE/Library/Refresh" "${A[@]}" >/dev/null
+for _ in $(seq 60); do
+  [ "$(kinds "$(get "$RANGES?parentId=$LHDR" "${U[@]}")")" = "Late:HLG,Loop:HLG,Plain:SDR,Ten:HLG" ] && break; sleep 2
+done
+[ "$(kinds "$(get "$RANGES?parentId=$LHDR" "${U[@]}")")" = "Late:HLG,Loop:HLG,Plain:SDR,Ten:HLG" ] || fail "ranges after a changed film"
+curl -s -o /dev/null -D - "$BASE$RANGES?parentId=$LHDR" "${U[@]}" | grep -i '^server-timing' | sed 's/^/     /'
+pass "video ranges: kinds, own libraries and age limit only, no names or paths, changes show"
+
 # --- Account deleted ----------------------------------------------------------
 [ -f "$DATA/${VIEWERID//-/}.packages.json" ] || fail "app data is not in a file of its own"
 curl -sf -X DELETE $BASE/Users/$VIEWERID "${A[@]}" >/dev/null
