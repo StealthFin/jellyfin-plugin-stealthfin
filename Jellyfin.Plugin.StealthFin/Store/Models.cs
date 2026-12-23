@@ -12,4 +12,8 @@ public class UserData
     /// </summary>
     [JsonPropertyName("settings")]
     public Dictionary<string, System.Text.Json.Nodes.JsonNode?> Settings { get; set; } = new();
+
+    /// <summary>Texts of the app by name, which the plugin does not look into, see <see cref="DataPackage"/>.</summary>
+    [JsonPropertyName("packages")]
+    public Dictionary<string, DataPackage> Packages { get; set; } = new();
 }
