@@ -18,6 +18,14 @@ public class DataPackage
     public string? Data { get; set; }
 }
 
+/// <summary>All packages of one account.</summary>
+public class AccountPackages
+{
+    /// <summary>The packages by name.</summary>
+    [JsonPropertyName("packages")]
+    public Dictionary<string, DataPackage> Packages { get; set; } = new();
+}
+
 public enum PackageAnswer
 {
     Stored,
@@ -35,7 +43,10 @@ public static class DataPackages
     public const int Most = 10;
     public const int LongestData = 256 * 1024;
 
-    public static DataPackage Of(UserData account, string name) =>
+    /// <summary>Refused before it is read. The text grows as JSON, up to six bytes for one.</summary>
+    public const int LongestRequest = 2 * 1024 * 1024;
+
+    public static DataPackage Of(AccountPackages account, string name) =>
         account.Packages.TryGetValue(name, out var package)
             ? new DataPackage { Revision = package.Revision, Data = package.Data }
             : new DataPackage();
@@ -49,7 +60,7 @@ public static class DataPackages
     /// <param name="revision">The revision the caller has read, 0 for none.</param>
     /// <param name="data">The new text, null to empty the package.</param>
     /// <returns>What happened, and the package as it is stored afterwards.</returns>
-    public static (PackageAnswer Answer, DataPackage Now) Put(UserData account, string name, long revision, string? data)
+    public static (PackageAnswer Answer, DataPackage Now) Put(AccountPackages account, string name, long revision, string? data)
     {
         var stored = Of(account, name);
         if (stored.Revision != revision)

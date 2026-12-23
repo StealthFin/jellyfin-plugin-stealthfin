@@ -28,7 +28,7 @@ public partial class StealthFinController
             return BadRequest("bad name");
         }
 
-        return Json(PackageJson(_store.Read(user.Id, d => DataPackages.Of(d, name))));
+        return Json(PackageJson(_packages.Read(user.Id, d => DataPackages.Of(d, name))));
     }
 
     /// <summary>
@@ -37,6 +37,7 @@ public partial class StealthFinController
     /// </summary>
     [HttpPut("v1/data/mine/{name}")]
     [Authorize]
+    [RequestSizeLimit(DataPackages.LongestRequest)]
     public ActionResult SetMyData([FromRoute] string name, [FromBody] JsonObject update)
     {
         if (Caller() is not User user)
@@ -61,7 +62,10 @@ public partial class StealthFinController
             return StatusCode(413, "too large");
         }
 
-        var (answer, now) = _store.Write(user.Id, d => DataPackages.Put(d, name, revision, data));
+        var (answer, now) = _packages.Write(
+            user.Id,
+            d => DataPackages.Put(d, name, revision, data),
+            result => result.Answer == PackageAnswer.Stored);
         switch (answer)
         {
             case PackageAnswer.Outdated:

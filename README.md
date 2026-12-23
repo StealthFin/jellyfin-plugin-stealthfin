@@ -110,8 +110,9 @@ the app used before; the routes keep the same shape under `/StealthFin`.
 Pushes, the notification choices, awaited titles, the dynamic-range route and the
 language lists were taken out in 0.13.0: the app does not use them.
 
-Data lives in `<config>/plugins/configurations/StealthFin/<userId>.json` and is
-deleted together with the account.
+Data lives in `<config>/plugins/configurations/StealthFin/`: `<userId>.json` has
+the settings, `<userId>.packages.json` the data of the app. Both are deleted
+together with the account.
 
 ## API
 

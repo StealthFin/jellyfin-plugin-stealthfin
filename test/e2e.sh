@@ -144,6 +144,11 @@ curl -sf $PACKAGE "${A[@]}" | py 'assert d=={"revision":0,"data":None}, d' || fa
 [ "$(code -X PUT $PACKAGE "${U[@]}" -H "$H" -d '{"revision":1,"data":{"a":1}}')" = 400 ] || fail "app data that is no text"
 python3 -c 'import json;print(json.dumps({"revision":1,"data":"x"*(256*1024+1)}))' >"${TMPDIR:-/tmp}/sf-large.json"
 [ "$(code -X PUT $PACKAGE "${U[@]}" -H "$H" -d @"${TMPDIR:-/tmp}/sf-large.json")" = 413 ] || fail "app data without a limit"
+python3 -c 'import json;print(json.dumps({"revision":1,"data":"x"*(3*1024*1024)}))' >"${TMPDIR:-/tmp}/sf-large.json"
+LARGE=$(code -X PUT $PACKAGE "${U[@]}" -H "$H" -d @"${TMPDIR:-/tmp}/sf-large.json")
+# Refused before it is read; the server's own error page makes a 500 of it.
+case $LARGE in 413|500) ;; *) fail "a large request is accepted ($LARGE)" ;; esac
+curl -sf $PACKAGE "${U[@]}" | py 'assert d["revision"]==1, d' || fail "a refused request changed something"
 rm -f "${TMPDIR:-/tmp}/sf-large.json"
 pass "app data: per account, no lost changes, limited"
 
@@ -193,9 +198,10 @@ get "$ROUTE?playSessionId=$PLAY" "${U[@]}" | py 'assert d["video"]["copied"] and
 pass "conversion info: what really runs, only for the device that plays, no paths"
 
 # --- Account deleted ----------------------------------------------------------
+[ -f "$DATA/${VIEWERID//-/}.packages.json" ] || fail "app data is not in a file of its own"
 curl -sf -X DELETE $BASE/Users/$VIEWERID "${A[@]}" >/dev/null
 sleep 1
-[ ! -f "$DATA/${VIEWERID//-/}.json" ] || fail "data kept after account deleted"
+ls "$DATA/${VIEWERID//-/}"* >/dev/null 2>&1 && fail "data kept after account deleted"
 pass "data deleted with the account"
 
 echo "all passed"

@@ -8,7 +8,7 @@ namespace Jellyfin.Plugin.StealthFin.Tests;
 /// <summary>The texts the app keeps for an account.</summary>
 public class DataPackagesTests
 {
-    private readonly UserData _account = new();
+    private readonly AccountPackages _account = new();
 
     [Fact]
     public void APackageNobodyWroteIsEmpty()
@@ -71,13 +71,13 @@ public class DataPackagesTests
     }
 
     [Fact]
-    public void ItSurvivesTheFileAndOldFilesHaveNone()
+    public void ItSurvivesTheFile()
     {
         DataPackages.Put(_account, "clips", 0, "{\"a\":\"ü\"}");
 
-        var read = JsonSerializer.Deserialize<UserData>(JsonSerializer.Serialize(_account))!;
+        var read = JsonSerializer.Deserialize<AccountPackages>(JsonSerializer.Serialize(_account))!;
 
         Assert.Equal("{\"a\":\"ü\"}", DataPackages.Of(read, "clips").Data);
-        Assert.Empty(JsonSerializer.Deserialize<UserData>("{\"settings\":{}}")!.Packages);
+        Assert.Empty(JsonSerializer.Deserialize<AccountPackages>("{}")!.Packages);
     }
 }

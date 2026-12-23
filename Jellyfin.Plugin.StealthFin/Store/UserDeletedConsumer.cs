@@ -8,15 +8,18 @@ namespace Jellyfin.Plugin.StealthFin.Store;
 public class UserDeletedConsumer : IEventConsumer<UserDeletedEventArgs>
 {
     private readonly UserStore _store;
+    private readonly PackageStore _packages;
 
-    public UserDeletedConsumer(UserStore store)
+    public UserDeletedConsumer(UserStore store, PackageStore packages)
     {
         _store = store;
+        _packages = packages;
     }
 
     public Task OnEvent(UserDeletedEventArgs eventArgs)
     {
         _store.Forget(eventArgs.Argument.Id);
+        _packages.Forget(eventArgs.Argument.Id);
         return Task.CompletedTask;
     }
 }

@@ -29,6 +29,7 @@ public partial class StealthFinController : ControllerBase
     private static readonly JsonSerializerOptions OutJson = new() { WriteIndented = false };
 
     private readonly UserStore _store;
+    private readonly PackageStore _packages;
     private readonly IUserManager _userManager;
     private readonly ILibraryManager _libraryManager;
     private readonly ITranscodeManager _transcodeManager;
@@ -36,12 +37,14 @@ public partial class StealthFinController : ControllerBase
 
     public StealthFinController(
         UserStore store,
+        PackageStore packages,
         IUserManager userManager,
         ILibraryManager libraryManager,
         ITranscodeManager transcodeManager,
         ILogger<StealthFinController> logger)
     {
         _store = store;
+        _packages = packages;
         _userManager = userManager;
         _libraryManager = libraryManager;
         _transcodeManager = transcodeManager;
