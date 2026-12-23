@@ -3,14 +3,13 @@
 Jellyfin server plugin for the StealthFin app. It replaces the Streamyfin plugin
 the app used before; the routes keep the same shape under `/StealthFin`.
 
-## What it does (0.14.0)
+## What it does
 
 - **App settings:** a form in the dashboard offers the app settings the app
   reads (0.13.0 took out the others),
-  with three choices: *App-Standard* (the plugin says nothing; the app's own
-  default or the user's choice holds), *Vorgabe* (applied once, the user may
-  change it; applied again when the default here changes) and *Fest* (always
-  applies, the user cannot change it). Settings the form does not offer stay
+  with three choices: *Nicht vorgeben* (the plugin says nothing; the user's choice
+  or the app's own default holds), *Vorgabe* (counts until the user chooses in the
+  app) and *Fest* (always applies, the user cannot change it). Settings the form does not offer stay
   in a JSON box. Stored as before: setting key → `{ "locked": bool, "value": … }`,
   plus further blocks. Without the plugin the app keeps its own
   settings. Keys that look like credentials (api key, password, secret, token)
@@ -18,23 +17,27 @@ the app used before; the routes keep the same shape under `/StealthFin`.
   offers appear in the JSON box and stay harmless: the app ignores keys it does
   not know.
 - **Wish list (0.18.0):** app setting block `seerr` for the Seerr wish list (Seerr 3.4.0 or later), set in the
-  dashboard section Wunschliste. Every field is `{ "locked": bool, "value": … }`: `enabled` (bool, default
+  dashboard under Startseite, Wunschliste. Every field is `{ "locked": bool, "value": … }`: `enabled` (bool, default
   `false`), `serverUrl` (http or https address, default empty; the form trims blanks and a closing slash and
   checks the format) and `moderation` (bool, default `false`; the user also needs the right in Seerr itself),
-  all written locked; `showTab` (bool, app default `true`) with *App-Standard*, *Vorgabe* or *Fest*. There is no
+  all written locked; `showTab` (bool, app default `true`) with *Nicht vorgeben*, *Vorgabe* or *Fest*. There is no
   API key field: every user signs in with their server account. Keys already stored in the block (such as
   `apiKey` or `autoLogin`) stay in the JSON box and are saved again unchanged; like all credential-like keys they
   only reach administrators, so `config/resolved` gives other users just the four fields. The three fixed fields
   are written when the wish list is on, an address or moderation is set, or the block already had them (so
   switching off is saved); otherwise the block is left out and the app keeps its own settings. The plugin has no
   per-group or per-account defaults: «Vorgabe» is the one default for all users.
+- **Refresh rate of the TV (0.21.0):** app setting `matchFrameRate` (`true`: the TV switches its refresh rate to that
+  of the film; app default `true`), offered in the form under Wiedergabe & Steuerung as *Vorgabe* only, never *Fest*:
+  it depends on the screen at the device. The app takes it until the user chooses on a device, and that choice stays on
+  this device. A stored `"locked": true` counts as a default too. Apps that do not know the key ignore it.
 - **Start time (0.17.0):** app setting `startTimeout` (whole seconds from play to the first picture before the
   app gives up, `10` to `300`; app default `60`), offered in the form under Wiedergabe & Steuerung.
 - **Theme music (0.17.0):** app settings `themeMusicHome` and `themeMusicDetail` (`true`/`false`, app default
-  `true`) and `themeMusicVolume` (percent, `0` to `100`, app default `30`), TV only, offered in the same place.
+  `true`) and `themeMusicVolume` (percent, `0` to `100`, app default `30`), TV only, offered in the form under Titelmusik.
 - **Hide watched on the home (0.16.0):** app setting `homeHideWatched` (`true`: the discovery rows
   of the home leave out watched films and fully watched series; app default `true`), offered in the form
-  under Aussehen. Served like the other settings, left out while unset.
+  under Startseite. Served like the other settings, left out while unset.
 - **Detail poster (0.15.0):** app setting `detailPoster` (`true`: detail pages also show the
   poster, in the designs that have one; app default `false`), offered in the form under Aussehen.
   Served like the other settings, left out while unset.
@@ -49,7 +52,7 @@ the app used before; the routes keep the same shape under `/StealthFin`.
   released rows on every device. Served to the app as the setting
   `homeExcludedLibraries`, locked (default) or, since 0.17.0, as a default the user may change.
 - **Libraries without «Abspielen» and «Zufällig» (0.11.0):** pick libraries by name
-  in the dashboard («Abspielen und Zufällig ausblenden in»); their pages show no
+  in the dashboard («Bibliotheken ohne Abspielen»); their pages show no
   «Abspielen» and «Zufällig» buttons in the app. Served in `config/resolved` as the
   setting `libraryPlayHidden`: `{ "locked": true, "value": ["<name>", ...] }`
   (locked by default; since 0.17.0 it can be a default the user may change)
@@ -60,11 +63,13 @@ the app used before; the routes keep the same shape under `/StealthFin`.
   with the default rows. A fresh install sends these defaults (Continue
   watching, Next up, Latest and Recently released per movie and per series
   library, found by library type when the app asks, and the Libraries tiles).
-  With «Eingebaute Startseite verwenden» on, nothing is sent and the app builds
-  its own home; off (default), the rows go out as the locked setting `home` (`{ sections: [...] }`). The old Streamyfin
+  With «Nicht vorgeben», nothing is sent and the app builds
+  its own home; with «Fest» (default), the rows go out as the locked setting `home` (`{ sections: [...] }`). The old Streamyfin
   settings are not imported.
-- **Dashboard page:** built like the app's settings (same categories, groups,
-  order and wording), in the app's colors; entry in the dashboard sidebar.
+- **Dashboard page:** built like the app's settings: the same groups in the same order (those without a plugin
+  setting are left out), one line per setting with text, «Nicht vorgeben / Vorgabe / Fest» and value in the same
+  columns, the technical part (image pre-rendering, JSON) last. It takes its colors from the dashboard theme, light
+  or dark; entry in the dashboard sidebar.
   The plugin carries the StealthFin logo as its plugin image.
 - **Own settings per account:** `GET/PUT /StealthFin/v1/settings/mine` keep the
   settings a user changed in the app (key to value), so every device of the
