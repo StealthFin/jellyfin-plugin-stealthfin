@@ -17,32 +17,26 @@ public partial class StealthFinController
     /// (<c>parentId</c>, repeated or comma separated) that the caller may see:
     /// <c>{ "version": 1, "kinds": [...], "libraries": [ids], "items": [[id, kind], ...] }</c>,
     /// kind one of SDR, HDR10, HDR10Plus, HLG, DV. Ids in the server's
-    /// spelling (32 hex digits). Items are films and episodes, followed by a pair
+    /// spelling (32 hex digits). Only ids of libraries the caller may see count;
+    /// any other id (a folder inside a library, the root, a library the caller
+    /// may not see, an unknown id) is left out of <c>libraries</c> without a word.
+    /// An empty <c>parentId</c> is a 400. Items are films and episodes, followed by a pair
     /// (series id, kind) for each kind among the episodes of a series that the
     /// caller may see. Items without a known range are left out, libraries
     /// and series the caller cannot see too.
     /// </summary>
     [HttpGet("v1/library/video-ranges")]
     [Authorize]
-    public ActionResult GetVideoRanges([FromQuery] string[] parentId)
+    public async Task<ActionResult> GetVideoRanges([FromQuery] string[] parentId, CancellationToken cancellationToken)
     {
         if (Caller() is not User user)
         {
             return Unauthorized();
         }
 
-        var ids = new List<Guid>();
-        foreach (var part in parentId.SelectMany(p => p.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)))
+        if (ParentIds(parentId) is not List<Guid> ids)
         {
-            if (!Guid.TryParse(part, out var id) || id == Guid.Empty)
-            {
-                return BadRequest("bad parentId");
-            }
-
-            if (!ids.Contains(id))
-            {
-                ids.Add(id);
-            }
+            return BadRequest("bad parentId");
         }
 
         if (ids.Count == 0 || ids.Count > MostLibraries)
@@ -50,7 +44,17 @@ public partial class StealthFinController
             return BadRequest("parentId: 1 to " + MostLibraries + " ids");
         }
 
-        var result = _videoRanges.For(user, ids);
+        VideoRanges.Result result;
+        try
+        {
+            result = await _videoRanges.ForAsync(user, ids, cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            // The app went away; nobody reads the answer.
+            return StatusCode(499);
+        }
+
         var items = new JsonArray();
         foreach (var (id, kind) in result.Items)
         {
@@ -67,5 +71,28 @@ public partial class StealthFinController
             ["libraries"] = new JsonArray(result.Libraries.Select(l => (JsonNode?)l.ToString("N")).ToArray()),
             ["items"] = items,
         });
+    }
+
+    /// <summary>
+    /// The distinct ids of the <c>parentId</c> values (each may hold several,
+    /// comma separated); null if a value is empty or no id.
+    /// </summary>
+    public static List<Guid>? ParentIds(IEnumerable<string?> values)
+    {
+        var ids = new List<Guid>();
+        foreach (var part in values.SelectMany(p => (p ?? string.Empty).Split(',', StringSplitOptions.TrimEntries)))
+        {
+            if (!Guid.TryParse(part, out var id) || id == Guid.Empty)
+            {
+                return null;
+            }
+
+            if (!ids.Contains(id))
+            {
+                ids.Add(id);
+            }
+        }
+
+        return ids;
     }
 }

@@ -36,10 +36,11 @@ public sealed class VideoRanges : IDisposable
     private readonly IServiceProvider _services;
     private readonly ILogger<VideoRanges> _logger;
 
-    // The range kind and the series of an episode, per item id; a null kind means the item has a video stream but no known range.
-    // Nothing here depends on an account: what an account may see is decided anew on every request.
-    private readonly ConcurrentDictionary<Guid, Entry> _cache = new();
-    private long _generation;
+    // What the server stored per item, kept until the library reports a change; see RangeCache.
+    private readonly RangeCache _cache = new();
+
+    // Only one reader fills the cache at a time; a second request waits and then finds it filled.
+    private readonly SemaphoreSlim _reader = new(1, 1);
 
     public VideoRanges(ILibraryManager libraryManager, IServiceProvider services, ILogger<VideoRanges> logger)
     {
@@ -48,21 +49,33 @@ public sealed class VideoRanges : IDisposable
         _logger = logger;
         _libraryManager.ItemAdded += OnItemChanged;
         _libraryManager.ItemUpdated += OnItemChanged;
-        _libraryManager.ItemRemoved += OnItemChanged;
+        _libraryManager.ItemRemoved += OnItemRemoved;
     }
 
     public void Dispose()
     {
         _libraryManager.ItemAdded -= OnItemChanged;
         _libraryManager.ItemUpdated -= OnItemChanged;
-        _libraryManager.ItemRemoved -= OnItemChanged;
+        _libraryManager.ItemRemoved -= OnItemRemoved;
+        _reader.Dispose();
     }
 
-    /// <summary>Forgets the range of a changed item (and of a changed series, season or library, which carry no range of their own).</summary>
-    private void OnItemChanged(object? sender, ItemChangeEventArgs e)
+    private void OnItemChanged(object? sender, ItemChangeEventArgs e) => _cache.Changed(e.Item.Id);
+
+    private void OnItemRemoved(object? sender, ItemChangeEventArgs e)
     {
-        Interlocked.Increment(ref _generation);
-        _cache.TryRemove(e.Item.Id, out _);
+        switch (e.Item)
+        {
+            case Series:
+                _cache.SeriesRemoved(e.Item.Id);
+                break;
+            case Folder:
+                _cache.FolderRemoved();
+                break;
+            default:
+                _cache.Changed(e.Item.Id);
+                break;
+        }
     }
 
     /// <summary>The range kinds the app knows, in the order it lists them.</summary>
@@ -151,20 +164,30 @@ public sealed class VideoRanges : IDisposable
     }
 
     /// <summary>
-    /// The films and episodes below the given libraries (or folders) that the
-    /// account may see, each with its range kind; items without a known range
-    /// are left out. Libraries the account cannot see are skipped.
+    /// The ids of the libraries the account may see; only these count as
+    /// <c>parentId</c>. A folder inside a library, the root and anything else
+    /// is treated like a library the account cannot see.
     /// </summary>
-    public Result For(User user, IReadOnlyList<Guid> parentIds)
+    public HashSet<Guid> LibrariesOf(User user) =>
+        _libraryManager.GetUserRootFolder().GetChildren(user, true).Select(f => f.Id).ToHashSet();
+
+    /// <summary>
+    /// The films and episodes below the given libraries that the account may
+    /// see, each with its range kind, then the series pairs (see
+    /// <see cref="WithSeries"/>); items without a known range are left out.
+    /// Ids that are no library of the account are skipped without a word.
+    /// </summary>
+    public async Task<Result> ForAsync(User user, IReadOnlyList<Guid> parentIds, CancellationToken cancellationToken)
     {
         var watch = Stopwatch.StartNew();
+        var allowed = LibrariesOf(user);
         var ids = new List<Guid>();
         var seen = new HashSet<Guid>();
         var served = new List<Guid>();
         foreach (var parentId in parentIds)
         {
-            var parent = _libraryManager.GetItemById(parentId);
-            if (parent is not Folder || !parent.IsVisibleStandalone(user))
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!allowed.Contains(parentId) || served.Contains(parentId))
             {
                 continue;
             }
@@ -187,22 +210,16 @@ public sealed class VideoRanges : IDisposable
         }
 
         var itemsMs = watch.Elapsed.TotalMilliseconds;
-        // A change that arrives while the streams are read leaves the new values out of the cache.
-        var generation = Interlocked.Read(ref _generation);
-        var missing = ids.Where(id => !_cache.ContainsKey(id)).ToList();
-        var (streams, source) = ReadVideoStreams(missing);
-        var first = FirstPerItem(streams);
-        var fresh = new Dictionary<Guid, Entry>(first.Count);
-        foreach (var (id, s) in first)
-        {
-            fresh[id] = new Entry(KindOf(s), _libraryManager.GetItemById(id) is Episode episode && episode.SeriesId != Guid.Empty ? episode.SeriesId : null);
-        }
 
-        if (Interlocked.Read(ref _generation) == generation)
+        // What is kept is taken once, here; the answer is built from this copy.
+        var (entries, missing) = _cache.Look(ids);
+        var source = "memory";
+        if (missing.Count > 0)
         {
+            (var fresh, source) = await FillAsync(missing, cancellationToken).ConfigureAwait(false);
             foreach (var (id, entry) in fresh)
             {
-                _cache[id] = entry;
+                entries[id] = entry;
             }
         }
 
@@ -210,7 +227,7 @@ public sealed class VideoRanges : IDisposable
         var ranged = new List<(Guid Id, string Kind, Guid? SeriesId)>(ids.Count);
         foreach (var id in ids)
         {
-            if ((fresh.TryGetValue(id, out var entry) || _cache.TryGetValue(id, out entry)) && entry.Kind is not null)
+            if (entries.TryGetValue(id, out var entry) && entry.Kind is not null)
             {
                 ranged.Add((id, entry.Kind, entry.SeriesId));
             }
@@ -229,7 +246,7 @@ public sealed class VideoRanges : IDisposable
         });
 
         _logger.LogDebug(
-            "StealthFin: video ranges of {Items} items ({Ranged} with a range, {Read} read) in {Ms} ms (items {ItemsMs} ms, streams via {Source})",
+            "StealthFin: video ranges of {Items} items ({Ranged} with a range, {Read} read) in {Ms} ms (items {ItemsMs} ms, read via {Source})",
             ids.Count,
             ranged.Count,
             missing.Count,
@@ -240,23 +257,64 @@ public sealed class VideoRanges : IDisposable
     }
 
     /// <summary>
-    /// The video streams of the given items. In one query through the server's
-    /// database context when the server offers it, otherwise one stream query
-    /// per item through the server's stream repository.
+    /// Reads the given items from the server's stored data, one reader at a
+    /// time. Items another reader has filled in the meantime are not read again.
     /// </summary>
-    private (IReadOnlyList<StreamColor> Streams, string Source) ReadVideoStreams(List<Guid> ids)
+    private async Task<(Dictionary<Guid, RangeEntry> Entries, string Source)> FillAsync(List<Guid> wanted, CancellationToken cancellationToken)
     {
-        if (ids.Count == 0)
+        await _reader.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
         {
-            return (Array.Empty<StreamColor>(), "memory");
-        }
+            var (entries, missing) = _cache.Look(wanted);
+            if (missing.Count == 0)
+            {
+                return (entries, "memory");
+            }
 
+            string source;
+            Dictionary<Guid, RangeEntry>? fresh = null;
+            _cache.BeginRead();
+            try
+            {
+                (fresh, source) = await ReadAsync(missing, cancellationToken).ConfigureAwait(false);
+            }
+            finally
+            {
+                _cache.EndRead(fresh);
+            }
+
+            foreach (var (id, entry) in fresh)
+            {
+                entries[id] = entry;
+            }
+
+            return (entries, source);
+        }
+        finally
+        {
+            _reader.Release();
+        }
+    }
+
+    /// <summary>
+    /// An entry for every given item, also those without a video stream. In
+    /// two queries through the server's database context (the video streams;
+    /// the series of the episodes) when the server offers it, otherwise one
+    /// query per item through the server's own repositories.
+    /// </summary>
+    private async Task<(Dictionary<Guid, RangeEntry> Entries, string Source)> ReadAsync(List<Guid> ids, CancellationToken cancellationToken)
+    {
         var factory = _services.GetService<IDbContextFactory<JellyfinDbContext>>();
+        List<StreamColor> streams;
+        Dictionary<Guid, Guid?> series;
+        string source;
         if (factory is not null)
         {
             try
             {
-                return (ReadFromDatabase(factory, ids), "database");
+                (streams, series) = await ReadFromDatabaseAsync(factory, ids, cancellationToken).ConfigureAwait(false);
+                source = "database";
+                return (Build(ids, streams, series), source);
             }
             catch (Exception e) when (e is not OperationCanceledException)
             {
@@ -264,46 +322,85 @@ public sealed class VideoRanges : IDisposable
             }
         }
 
-        return (ReadPerItem(ids), "per-item");
+        (streams, series) = ReadPerItem(ids, cancellationToken);
+        return (Build(ids, streams, series), "per-item");
     }
 
-    private static List<StreamColor> ReadFromDatabase(IDbContextFactory<JellyfinDbContext> factory, List<Guid> ids)
+    /// <summary>The entries of the given items from their video streams and series.</summary>
+    public static Dictionary<Guid, RangeEntry> Build(IEnumerable<Guid> ids, IEnumerable<StreamColor> streams, IReadOnlyDictionary<Guid, Guid?> series)
     {
-        using var context = factory.CreateDbContext();
-        var result = new List<StreamColor>(ids.Count);
-        // Chunks keep the parameter list of one statement small.
-        foreach (var chunk in ids.Chunk(2000))
-        {
-            result.AddRange(context.MediaStreamInfos
-                .AsNoTracking()
-                .Where(s => s.StreamType == MediaStreamTypeEntity.Video && chunk.Contains(s.ItemId))
-                .Select(s => new StreamColor(
-                    s.ItemId,
-                    s.StreamIndex,
-                    s.CodecTag,
-                    s.ColorTransfer,
-                    s.ColorSpace,
-                    s.ColorPrimaries,
-                    s.DvProfile,
-                    s.RpuPresentFlag,
-                    s.BlPresentFlag,
-                    s.DvBlSignalCompatibilityId,
-                    s.Hdr10PlusPresentFlag))
-                .ToList());
-        }
-
-        return result;
-    }
-
-    private List<StreamColor> ReadPerItem(List<Guid> ids)
-    {
-        var repository = _services.GetRequiredService<IMediaStreamRepository>();
-        var result = new List<StreamColor>(ids.Count);
+        var first = FirstPerItem(streams);
+        var entries = new Dictionary<Guid, RangeEntry>();
         foreach (var id in ids)
         {
+            var kind = first.TryGetValue(id, out var s) ? KindOf(s) : null;
+            entries[id] = new RangeEntry(kind, series.TryGetValue(id, out var seriesId) && seriesId != Guid.Empty ? seriesId : null);
+        }
+
+        return entries;
+    }
+
+    private static async Task<(List<StreamColor> Streams, Dictionary<Guid, Guid?> Series)> ReadFromDatabaseAsync(
+        IDbContextFactory<JellyfinDbContext> factory,
+        List<Guid> ids,
+        CancellationToken cancellationToken)
+    {
+        var context = await factory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
+        await using (context.ConfigureAwait(false))
+        {
+            var streams = new List<StreamColor>(ids.Count);
+            var series = new Dictionary<Guid, Guid?>();
+            // Chunks keep the parameter list of one statement small.
+            foreach (var chunk in ids.Chunk(2000))
+            {
+                streams.AddRange(await context.MediaStreamInfos
+                    .AsNoTracking()
+                    .Where(s => s.StreamType == MediaStreamTypeEntity.Video && chunk.Contains(s.ItemId))
+                    .Select(s => new StreamColor(
+                        s.ItemId,
+                        s.StreamIndex,
+                        s.CodecTag,
+                        s.ColorTransfer,
+                        s.ColorSpace,
+                        s.ColorPrimaries,
+                        s.DvProfile,
+                        s.RpuPresentFlag,
+                        s.BlPresentFlag,
+                        s.DvBlSignalCompatibilityId,
+                        s.Hdr10PlusPresentFlag))
+                    .ToListAsync(cancellationToken)
+                    .ConfigureAwait(false));
+                foreach (var row in await context.BaseItems
+                    .AsNoTracking()
+                    .Where(i => chunk.Contains(i.Id) && i.SeriesId != null)
+                    .Select(i => new { i.Id, i.SeriesId })
+                    .ToListAsync(cancellationToken)
+                    .ConfigureAwait(false))
+                {
+                    series[row.Id] = row.SeriesId;
+                }
+            }
+
+            return (streams, series);
+        }
+    }
+
+    private (List<StreamColor> Streams, Dictionary<Guid, Guid?> Series) ReadPerItem(List<Guid> ids, CancellationToken cancellationToken)
+    {
+        var repository = _services.GetRequiredService<IMediaStreamRepository>();
+        var streams = new List<StreamColor>(ids.Count);
+        var series = new Dictionary<Guid, Guid?>();
+        foreach (var id in ids)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (_libraryManager.GetItemById(id) is Episode episode)
+            {
+                series[id] = episode.SeriesId;
+            }
+
             foreach (var s in repository.GetMediaStreams(new MediaStreamQuery { ItemId = id, Type = MediaStreamType.Video }))
             {
-                result.Add(new StreamColor(
+                streams.Add(new StreamColor(
                     id,
                     s.Index,
                     s.CodecTag,
@@ -318,7 +415,7 @@ public sealed class VideoRanges : IDisposable
             }
         }
 
-        return result;
+        return (streams, series);
     }
 
     /// <summary>
@@ -347,8 +444,6 @@ public sealed class VideoRanges : IDisposable
         items.AddRange(seriesPairs);
         return items;
     }
-
-    private record Entry(string? Kind, Guid? SeriesId);
 
     /// <summary>The stored fields of a video stream that decide its range.</summary>
     public record StreamColor(

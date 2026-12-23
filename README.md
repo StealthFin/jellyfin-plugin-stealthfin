@@ -116,12 +116,17 @@ the app used before; the routes keep the same shape under `/StealthFin`.
   twice), each pair once; the episodes stay in the list. The pairs are built from the episodes this account may see
   on this request (the memory holds only each episode's series, not who may see it), so nothing about a blocked episode shows; a series the account may
   not see gets no pair. Items without a video stream or without a known range are
-  left out. Every account gets only what it may see itself (library access, age limit); a library it may
-  not see is missing from `libraries` and gives no items, without an error. The range is the server's own
-  (`VideoRangeType` of the stored stream data); Dolby Vision the server marks out of spec counts as its base layer. The
-  plugin reads only what the server already stored (no file is opened) and no path or file name is in the answer or the
-  log. The ranges of the items are kept in memory and dropped for every item the library reports as added, changed or
-  removed; the lists of items per account are not kept. The answer carries `Server-Timing` (`ranges`, in ms). Needs no
+  left out. Only ids of libraries the account may see count as `parentId`; any other id (a folder inside a library, the
+  root, a library the account may not see, an unknown id) is missing from `libraries` and gives no items, without an
+  error, like an invisible library. An empty `parentId` value is a 400. Every account gets only what it may see itself
+  (library access, age limit). The range is the server's own
+  (`VideoRangeType` of the stored stream data); Dolby Vision the server marks out of spec counts as its base layer. When an
+  item has several versions or video tracks, only the first video stream (lowest index) of the item itself, its main
+  version, counts. The plugin reads only what the server already stored (no file is opened) and no path or file name is in
+  the answer or the log. What was read per item (range kind, or none for an item without a video stream, and the series of an
+  episode) is kept in memory, one reader at a time, and dropped for every item the library reports as added, changed or
+  removed (a removed series takes its episodes along, any other removed folder clears all); a change during a read only keeps
+  the affected items out of memory. The lists of items per account are not kept. The answer carries `Server-Timing` (`ranges`, in ms). Needs no
   setting.
 Pushes, the notification choices, awaited titles and the language lists were taken out in 0.13.0: the app does not use them.
 

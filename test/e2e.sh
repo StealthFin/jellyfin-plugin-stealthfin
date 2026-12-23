@@ -230,21 +230,23 @@ mkvideo "/media/shows/Show (2020)/Season 1" "Show (2020) S01E02.mkv" sdr
 nfo "/media/shows/Show (2020)/tvshow" tvshow PG
 # The second episode (SDR) is above the viewer's age limit: the series has no SDR pair for the viewer.
 nfo "/media/shows/Show (2020)/Season 1/Show (2020) S01E02" episodedetails R
-for lib in "Hdr:movies:/media/hdr" "Secret:movies:/media/secret" "Shows:tvshows:/media/shows"; do
+mkvideo "/media/secretshows/Secret Show (2020)/Season 1" "Secret Show (2020) S01E01.mkv" hdr10
+nfo "/media/secretshows/Secret Show (2020)/tvshow" tvshow PG
+for lib in "Hdr:movies:/media/hdr" "Secret:movies:/media/secret" "Shows:tvshows:/media/shows" "SecretShows:tvshows:/media/secretshows"; do
   IFS=: read -r n t pth <<<"$lib"
   curl -sf -X POST "$BASE/Library/VirtualFolders?name=$n&collectionType=$t&paths=$pth&refreshLibrary=false" "${A[@]}" >/dev/null
 done
 folder() { get /Library/VirtualFolders "${A[@]}" | py "print([f['ItemId'] for f in d if f['Name']=='$1'][0])"; }
-LHDR=$(folder Hdr); LSECRET=$(folder Secret); LSHOWS=$(folder Shows); LMOVIES=$(folder Movies)
+LHDR=$(folder Hdr); LSECRET=$(folder Secret); LSECRETSHOWS=$(folder SecretShows); LSHOWS=$(folder Shows); LMOVIES=$(folder Movies)
 # The viewer sees Movies, Hdr and Shows, not Secret, and no film above a PG rating.
 get /Users/$VIEWERID "${A[@]}" | python3 -c "import json,sys;p=json.load(sys.stdin)['Policy'];p['EnableAllFolders']=False;p['EnabledFolders']=sys.argv[1:];p['MaxParentalRating']=10;p['BlockUnratedItems']=[];print(json.dumps(p))" "$LMOVIES" "$LHDR" "$LSHOWS" |
   curl -sf -X POST $BASE/Users/$VIEWERID/Policy -H "$H" "${A[@]}" -d @- >/dev/null
 curl -sf -X POST $BASE/Library/Refresh "${A[@]}" >/dev/null
 for _ in $(seq 90); do
   N=$(get "/Items?recursive=true&includeItemTypes=Movie,Episode&userId=$ADMINID" "${A[@]}" | py 'print(sum(1 for x in d["Items"] if x.get("RunTimeTicks")))')
-  [ "$N" -ge 8 ] && break; sleep 2
+  [ "$N" -ge 9 ] && break; sleep 2
 done
-[ "$N" -ge 8 ] || fail "range test videos not in the library ($N)"
+[ "$N" -ge 9 ] || fail "range test videos not in the library ($N)"
 names() { get "/Items?recursive=true&includeItemTypes=Movie,Episode,Series&fields=Path&userId=$ADMINID" "${A[@]}" | py 'print(json.dumps({x["Id"]:x["Path"].split("/")[-1].split(" ")[0]+(str(x["IndexNumber"]) if x["Type"]=="Episode" else "") for x in d["Items"]}))'; }
 NAMES=$(names)
 # kinds <json answer> -> "name:kind" sorted
@@ -272,6 +274,23 @@ SHOWS=$(get "$RANGES?parentId=$LSHOWS&parentId=$LMOVIES" "${U[@]}")
 ADMSHOWS=$(get "$RANGES?parentId=$LSHOWS" "${A[@]}")
 [ "$(kinds "$ADMSHOWS")" = "Show1:HDR10,Show2:SDR,Show:HDR10,Show:SDR" ] || fail "series with mixed episodes: one pair per kind: $(kinds "$ADMSHOWS")"
 case $ADM$VIEW$SHOWS in *media*|*mkv*|*Ten*|*Test*) fail "ranges give a path or a name away" ;; esac
+# Folders that are no library of the viewer: the root, and folders inside a library the viewer may not see.
+ROOT=$(get /Items/Root "${A[@]}" | py 'print(d["Id"])')
+PHYS=$(get "/Users/$ADMINID/Items/$LSECRET" "${A[@]}" | py 'print(d["ParentId"])')
+SECRETIDS=$(get "/Items?recursive=true&fields=Path&userId=$ADMINID" "${A[@]}" | py 'print(" ".join(x["Id"] for x in d["Items"] if "/media/secret" in x.get("Path","")))')
+inside() { get "/Items?recursive=true&includeItemTypes=$1&fields=Path&userId=$ADMINID" "${A[@]}" | py 'print([x["Id"] for x in d["Items"] if "/media/secretshows" in x["Path"]][0])'; }
+for folder in "$ROOT" "$PHYS" "$(inside Series)" "$(inside Season)" "$LSECRET" "$LSECRETSHOWS"; do
+  ANS=$(get "$RANGES?parentId=$folder" "${U[@]}")
+  echo "$ANS" | SECRETIDS="$SECRETIDS" py 'import os;s=set(os.environ["SECRETIDS"].split());bad=[i for i,k in d["items"] if i in s];assert not bad, ("leak", d)' || fail "ranges: a folder that is no library of the viewer gives ids of a locked library ($folder)"
+  echo "$ANS" | FOLDER="$folder" py 'import os;assert os.environ["FOLDER"] not in d["libraries"], d' || fail "ranges: a folder that is no library of the viewer is served ($folder)"
+done
+for folder in "$ROOT" "$PHYS" "$(inside Series)" "$(inside Season)"; do
+  get "$RANGES?parentId=$folder" "${A[@]}" | py 'assert d["libraries"]==[] and d["items"]==[], d' || fail "ranges: a folder that is no library is served to the admin ($folder)"
+done
+[ "$(code "$BASE$RANGES?parentId=" "${U[@]}")" = 400 ] || fail "ranges with an empty parentId"
+[ "$(code "$BASE$RANGES?parentId=$LHDR&parentId=" "${U[@]}")" = 400 ] || fail "ranges with a second, empty parentId"
+pass "video ranges: only libraries of the account are served, no folders inside or above them"
+
 # A later change of the library shows at once (the answer is kept in memory until then).
 mkvideo /media/hdr "Late (2020)/Late (2020).mkv" hlg
 nfo "/media/hdr/Late (2020)/Late (2020)" movie PG
@@ -288,6 +307,13 @@ for _ in $(seq 60); do
   [ "$(kinds "$(get "$RANGES?parentId=$LHDR" "${U[@]}")")" = "Late:HLG,Loop:HLG,Plain:SDR,Ten:HLG" ] && break; sleep 2
 done
 [ "$(kinds "$(get "$RANGES?parentId=$LHDR" "${U[@]}")")" = "Late:HLG,Loop:HLG,Plain:SDR,Ten:HLG" ] || fail "ranges after a changed film"
+# A removed series takes its episodes out of the memory.
+get "$RANGES?parentId=$LSECRETSHOWS" "${A[@]}" | py 'assert len(d["items"])==2, d' || fail "ranges of the second series library before the removal"
+curl -sf -X DELETE "$BASE/Items/$(inside Series)" "${A[@]}" >/dev/null || fail "removing the series"
+for _ in $(seq 30); do
+  [ "$(get "$RANGES?parentId=$LSECRETSHOWS" "${A[@]}" | py 'print(len(d["items"]))')" = 0 ] && break; sleep 1
+done
+get "$RANGES?parentId=$LSECRETSHOWS" "${A[@]}" | py 'assert d["items"]==[], d' || fail "ranges after a series was removed"
 curl -s -o /dev/null -D - "$BASE$RANGES?parentId=$LHDR" "${U[@]}" | grep -i '^server-timing' | sed 's/^/     /'
 pass "video ranges: kinds, own libraries and age limit only, no names or paths, changes show"
 
