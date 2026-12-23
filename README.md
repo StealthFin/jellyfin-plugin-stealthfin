@@ -35,6 +35,14 @@ the app used before; the routes keep the same shape under `/StealthFin`.
   app gives up, `10` to `300`; app default `60`), offered in the form under Wiedergabe & Steuerung.
 - **Theme music (0.17.0):** app settings `themeMusicHome` and `themeMusicDetail` (`true`/`false`, app default
   `true`) and `themeMusicVolume` (percent, `0` to `100`, app default `30`), TV only, offered in the form under Titelmusik.
+- **One row or two for what was begun (0.24.0):** app setting `mergeNextUp` (`true`: Continue watching and Next up
+  are one row of the home; `false`: two rows, Continue watching first and Next up right after it; app default `true`),
+  offered in the form under Startseite, as *Nicht vorgeben*, *Vorgabe* or *Fest*, and named as in the app. Served like the
+  other settings, left out while unset; apps and plugins that do not know the key go on as before. If the home rows
+  are set by the plugin (`HomeRows`), two rows keep the order given there.
+- **Version on the settings page (0.24.0):** the page shows «Version x.y.z» under its title, read from the plugin list of
+  the dashboard (`/Plugins`, administrators only), so it is the version of the plugin that runs. If it cannot be read,
+  the place stays empty.
 - **Hide watched on the home (0.16.0):** app setting `homeHideWatched` (`true`: the discovery rows
   of the home leave out watched films and fully watched series; app default `true`), offered in the form
   under Startseite. Served like the other settings, left out while unset.
