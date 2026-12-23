@@ -18,8 +18,15 @@ public class UserDeletedConsumer : IEventConsumer<UserDeletedEventArgs>
 
     public Task OnEvent(UserDeletedEventArgs eventArgs)
     {
-        _store.Forget(eventArgs.Argument.Id);
-        _packages.Forget(eventArgs.Argument.Id);
+        try
+        {
+            _store.Forget(eventArgs.Argument.Id);
+        }
+        finally
+        {
+            _packages.Forget(eventArgs.Argument.Id);
+        }
+
         return Task.CompletedTask;
     }
 }

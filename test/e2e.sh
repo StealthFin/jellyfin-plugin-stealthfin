@@ -146,8 +146,8 @@ python3 -c 'import json;print(json.dumps({"revision":1,"data":"x"*(256*1024+1)})
 [ "$(code -X PUT $PACKAGE "${U[@]}" -H "$H" -d @"${TMPDIR:-/tmp}/sf-large.json")" = 413 ] || fail "app data without a limit"
 python3 -c 'import json;print(json.dumps({"revision":1,"data":"x"*(3*1024*1024)}))' >"${TMPDIR:-/tmp}/sf-large.json"
 LARGE=$(code -X PUT $PACKAGE "${U[@]}" -H "$H" -d @"${TMPDIR:-/tmp}/sf-large.json")
-# Refused before it is read; the server's own error page makes a 500 of it.
-case $LARGE in 413|500) ;; *) fail "a large request is accepted ($LARGE)" ;; esac
+# Refused before it is read: the server makes a 500 of it. A 413 is our own answer, after reading.
+[ "$LARGE" = 500 ] || fail "a large request is read as a whole ($LARGE)"
 curl -sf $PACKAGE "${U[@]}" | py 'assert d["revision"]==1, d' || fail "a refused request changed something"
 rm -f "${TMPDIR:-/tmp}/sf-large.json"
 pass "app data: per account, no lost changes, limited"
