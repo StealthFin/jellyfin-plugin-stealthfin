@@ -33,6 +33,17 @@ public class PluginConfiguration : BasePluginConfiguration
     public bool LibraryPlayHiddenLocked { get; set; } = true;
 
     /// <summary>
+    /// Names of libraries the app hides: in its overview of the libraries, in
+    /// the rows of the home, in the genres and in the search. Titles opened
+    /// directly stay reachable. Compared ignoring case. Order, no child
+    /// protection: the server still lists them.
+    /// </summary>
+    public string[] HiddenLibraries { get; set; } = [];
+
+    /// <summary>True (the default): the user cannot change <see cref="HiddenLibraries"/> in the app. False: it is a default.</summary>
+    public bool HiddenLibrariesLocked { get; set; } = true;
+
+    /// <summary>
     /// True: the app shows its built-in home and the rows are not sent.
     /// False (the default): the app's home is made of <see cref="HomeRows"/>.
     /// </summary>

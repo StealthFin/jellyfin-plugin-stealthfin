@@ -88,9 +88,9 @@ echo "$CONF" | python3 -c "import json,sys;c=json.load(sys.stdin);c['SettingsJso
 get /StealthFin/v1/config/resolved "${U[@]}" | py 's=d["seerr"]; assert "apiKey" not in s and {k:s[k] for k in ("enabled","serverUrl","moderation","showTab")}=={"enabled":{"locked":True,"value":True},"serverUrl":{"locked":True,"value":"https://wunsch.example.org"},"moderation":{"locked":True,"value":False},"showTab":{"locked":False,"value":True}}, d' || fail "seerr block: viewer gets four fields, no apiKey"
 get /StealthFin/v1/config/resolved "${A[@]}" | py 'assert d["seerr"]["apiKey"]=="abc" and d["seerr"]["autoLogin"] is True and d["seerr"]["enabled"]["value"] is True, d' || fail "seerr block: admin keeps old keys"
 pass "seerr block: four fields for users, old keys only for admins"
-echo "$CONF" | python3 -c "import json,sys;c=json.load(sys.stdin);assert c['HomeExcludedLibrariesLocked'] and c['LibraryPlayHiddenLocked'];c['HomeExcludedLibraries']=['Movies'];c['LibraryPlayHidden']=['Movies'];c['LibraryPlayHiddenLocked']=False;print(json.dumps(c))" |
+echo "$CONF" | python3 -c "import json,sys;c=json.load(sys.stdin);assert c['HomeExcludedLibrariesLocked'] and c['LibraryPlayHiddenLocked'] and c['HiddenLibrariesLocked'];c['HomeExcludedLibraries']=['Movies'];c['LibraryPlayHidden']=['Movies'];c['LibraryPlayHiddenLocked']=False;c['HiddenLibraries']=['Movies'];c['HiddenLibrariesLocked']=False;print(json.dumps(c))" |
   curl -sf -X POST $BASE/Plugins/$PID/Configuration -H "$H" "${A[@]}" -d @- >/dev/null
-get /StealthFin/v1/config/resolved "${U[@]}" | py 'assert d["homeExcludedLibraries"]=={"locked":True,"value":["Movies"]} and d["libraryPlayHidden"]=={"locked":False,"value":["Movies"]}, d' || fail "library lists: locked or default"
+get /StealthFin/v1/config/resolved "${U[@]}" | py 'assert d["homeExcludedLibraries"]=={"locked":True,"value":["Movies"]} and d["libraryPlayHidden"]=={"locked":False,"value":["Movies"]} and d["hiddenLibraries"]=={"locked":False,"value":["Movies"]}, d' || fail "library lists: locked or default"
 echo "$CONF" | curl -sf -X POST $BASE/Plugins/$PID/Configuration -H "$H" "${A[@]}" -d @- >/dev/null
 pass "settings: admin gets secrets, viewer redacted, legacy route wraps them"
 

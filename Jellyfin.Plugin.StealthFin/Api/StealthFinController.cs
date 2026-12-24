@@ -263,6 +263,9 @@ public partial class StealthFinController : ControllerBase
         // Libraries whose pages show no "Play" and "Shuffle" buttons in the app.
         AddList(settings, "libraryPlayHidden", lists?.LibraryPlayHidden, lists?.LibraryPlayHiddenLocked ?? true);
 
+        // Libraries that the app hides in its overview, home rows, genres and search.
+        AddList(settings, "hiddenLibraries", lists?.HiddenLibraries, lists?.HiddenLibrariesLocked ?? true);
+
         // The home rows set on the page, in the form the app reads them. Left
         // out while the built-in home is on, so the app builds its own.
         var cfg = Plugin.Instance?.Configuration;

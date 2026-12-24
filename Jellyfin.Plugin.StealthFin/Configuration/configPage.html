@@ -188,6 +188,7 @@
           {"items":[
             ["episodeImage", "Bild bei Folgen", "choice", [["series", "Serie"], ["episode", "Folge"]], null, "Welches Bild Folgen auf der Startseite zeigen: das der Serie oder das Standbild der Folge. App-Standard: Serie.", ""],
             ["detailPoster", "Poster auf Detailseite", "bool", null, null, "Zeigt auf der Seite eines Films oder einer Serie zusätzlich das Poster. App-Standard: Aus.", ""],
+            "hiddenlibs",
             "playlibs"
           ]}
         ]},
@@ -210,11 +211,12 @@
       var KNOWN = {};
       FIELDS.forEach(function (f) { KNOWN[f[0]] = true; });
 
-      // The two lists of libraries, with their key in the plugin configuration.
+      // The three lists of libraries, with their key in the plugin configuration.
       var libraryNames = [];
       var LIBLISTS = [
         { key: 'HomeExcludedLibraries', mode: '#SfExcludedMode', box: '#SfExcludedLibs', names: [], locked: true },
-        { key: 'LibraryPlayHidden', mode: '#SfPlayHiddenMode', box: '#SfPlayHiddenLibs', names: [], locked: true }
+        { key: 'LibraryPlayHidden', mode: '#SfPlayHiddenMode', box: '#SfPlayHiddenLibs', names: [], locked: true },
+        { key: 'HiddenLibraries', mode: '#SfHiddenMode', box: '#SfHiddenLibs', names: [], locked: true }
       ];
 
       function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -330,6 +332,10 @@
           return row('Bibliotheken ohne Reihen', 'SfExcludedMode', 'homeExcludedLibraries', 'Ihre Titel fehlen in «Weiterschauen», «Als Nächstes», «Zuletzt hinzugefügt» und «Kürzlich erschienen», auch in den Reihen oben (z. B. eine Musikvideo-Bibliothek, die als Serien-Bibliothek geführt ist). In der Bibliothek und in der Suche bleiben sie sichtbar.',
             modeSelect('SfExcludedMode', 'Bibliotheken ohne Reihen', MODES), '', '<div id="SfExcludedLibs" class="sf-libs"></div>');
         }
+        if (kind === 'hiddenlibs') {
+          return row('Bibliotheken ausblenden', 'SfHiddenMode', 'hiddenLibraries', 'Diese Bibliotheken fehlen in der App in der Übersicht, in den Reihen der Startseite, bei den Genres und in der Suche. Titel, die man direkt öffnet, bleiben erreichbar. Kein Kinderschutz, nur Ordnung.',
+            modeSelect('SfHiddenMode', 'Bibliotheken ausblenden', MODES), '', '<div id="SfHiddenLibs" class="sf-libs"></div>');
+        }
         if (kind === 'playlibs') {
           return row('Bibliotheken ohne Abspielen', 'SfPlayHiddenMode', 'libraryPlayHidden', 'Diese Bibliotheken zeigen in der App keine Knöpfe «Abspielen» und «Zufällig».',
             modeSelect('SfPlayHiddenMode', 'Bibliotheken ohne Abspielen', MODES), '', '<div id="SfPlayHiddenLibs" class="sf-libs"></div>');
@@ -411,6 +417,8 @@
         if (c.id === 'look') {
           var ph = readLibs(LIBLISTS[1]).length;
           if (ph) parts.push(plural(ph, 'Bibliothek ohne Abspielen', 'Bibliotheken ohne Abspielen'));
+          var hl = readLibs(LIBLISTS[2]).length;
+          if (hl) parts.push(plural(hl, 'Bibliothek ausgeblendet', 'Bibliotheken ausgeblendet'));
         }
         return parts.length ? parts.join(', ') : 'Nichts vorgegeben';
       }
