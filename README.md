@@ -72,6 +72,12 @@ the app used before; the routes keep the same shape under `/StealthFin`.
   `config/resolved` as the setting `hiddenLibraries`: `{ "locked": true, "value": ["<name>", ...] }`
   (locked by default, or a default the user may change; names trimmed, distinct ignoring case; left
   out when the list is empty).
+- **Group libraries of the same kind (0.27.0):** app setting `libraryGroup` (`true`: all movie libraries
+  are one tile in the app and all series libraries another; libraries of both kinds, a kind with only
+  one library and hidden libraries do not count; the rows of the home page stay one per library; app
+  default `false`), offered in the form under Aussehen («Gleiche Arten zusammenfassen») after «Bibliotheken
+  ausblenden», as *Nicht vorgeben*, *Vorgabe* or *Fest*. Served like the other settings, left out while
+  unset; apps and plugins that do not know the key go on as before.
 - **Row «Kommende Folgen» (0.26.0):** a kind of home row, `upcoming`, for the dashboard
   page: the next episode of each series that has not come out yet, with the date (the app asks the
   server's list of coming episodes). Served in the rows of the home as `{ "upcoming": {} }`.
