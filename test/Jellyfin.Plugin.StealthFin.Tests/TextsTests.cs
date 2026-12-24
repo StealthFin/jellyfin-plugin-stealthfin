@@ -72,6 +72,11 @@ public class TextsTests
         foreach (var language in Languages())
         {
             var isGerman = language == "de";
+            if (!Regex.IsMatch(language, "^[a-z]{2,3}(-[A-Z][a-z]{3})?(-[A-Z]{2})?$"))
+            {
+                errors.Add($"strings/{language}.csv: '{language}' is not a language tag such as fr or pt-BR");
+            }
+
             var texts = Language(language);
             errors.AddRange(Ids(texts).Except(Ids(german)).Select(id => $"{language}: {id} is not in de.csv"));
             foreach (var (key, text) in texts)
@@ -266,6 +271,9 @@ public class TextsTests
         using var reader = new StreamReader(stream);
         var page = reader.ReadToEnd();
         Assert.DoesNotContain("/*TEXTS*/", page);
+        var texts = page.Split("var FILES = {")[1].Split("\n")[0];
+        Assert.EndsWith("};", texts);
+        Assert.DoesNotContain("<", texts);
         foreach (var language in Languages())
         {
             Assert.Contains($"\"{language}\":\"id,text\\n", page);
@@ -282,6 +290,15 @@ public class TextsTests
         Assert.Equal(german, Texts.Get("prerender.task", "xx-XX"));
         Assert.Equal(german, Texts.Get("prerender.task", null));
         Assert.Equal("no.such_text", Texts.Get("no.such_text", "de"));
+
+        var languages = new Dictionary<string, Dictionary<string, string>>
+        {
+            ["de"] = new() { ["a"] = "a de", ["b"] = "b de", ["c"] = "c de" },
+            ["pt"] = new() { ["a"] = "a pt", ["b"] = "b pt" },
+            ["pt-BR"] = new() { ["a"] = "a br" },
+        };
+        Assert.Equal(["a br", "b pt", "c de", "d"], new[] { "a", "b", "c", "d" }.Select(id => Texts.Get(id, "pt-BR", languages)));
+        Assert.Equal("a pt", Texts.Get("a", "pt-PT", languages));
     }
 
     [Fact]

@@ -2,6 +2,7 @@ id,context,location,max_length,placeholders
 page.version,Version of the plugin that runs. version is a number such as 0.27.0 and stays as it is.,"Head of the page, below the name",40,version:string
 page.open_all,Button that opens all groups of settings at once. It changes to page.close_all when all are open.,"Above the groups, button",24,
 page.close_all,Button that closes all groups of settings at once. The counterpart is page.open_all.,"Above the groups, button",24,
+page.error.load,"The stored settings did not come from the server, so the page shows none and nothing can be saved. The person should reload the page.","Bar at the bottom of the page, message",130,
 legend.intro,"What the page is for. Informal address. StealthFin is the name of the app. The placeholders are the three choices in bold: unset is mode.unset, default is mode.default, locked is mode.locked.","Head of the page, text",260,unset:string;default:string;locked:string
 legend.more,Button below legend.intro that opens the explanation of the three choices,"Head of the page, button",24,
 legend.unset,Explains the choice mode.unset. mode is its name in bold.,"Head of the page, opened explanation",160,mode:string
@@ -15,11 +16,11 @@ mode.label,"Screen reader name of the choice between mode.unset, mode.default an
 column.setting,Heading of the column with the names of the settings,"Every group, heading of a column",24,
 column.mode,"Heading of the column with the choice between mode.unset, mode.default and mode.locked","Every group, heading of a column",20,
 column.value,Heading of the column with the value of a setting,"Every group, heading of a column",24,
-common.on,Value of a setting that is switched on,"Every switch, choice",12,
-common.off,Value of a setting that is switched off,"Every switch, choice",12,
+common.on,Same wording as in the app. Value of a setting that is switched on,"Every switch, choice",12,
+common.off,Same wording as in the app. Value of a setting that is switched off,"Every switch, choice",12,
 common.yes,Answer to home_rows.released_only,"Editor of the home rows, choice",12,
 common.no,Answer to home_rows.released_only,"Editor of the home rows, choice",12,
-common.save,Button that stores all settings of the page,"Bar at the bottom of the page, button",20,
+common.save,Same wording as in the app. Button that stores all settings of the page,"Bar at the bottom of the page, button",20,
 unit.seconds,"Unit behind a number field: seconds, abbreviated",Right of a number field,6,
 unit.milliseconds,"Unit behind a number field: milliseconds, abbreviated",Right of a number field,6,
 unit.percent,Unit behind a number field: percent,Right of a number field,6,

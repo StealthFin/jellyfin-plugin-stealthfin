@@ -77,6 +77,7 @@
     #StealthFinConfigPage .sf-hactions { display: flex; gap: .6em; flex-wrap: wrap; padding: .8em 0; }
 
     #StealthFinConfigPage .sf-save { position: sticky; bottom: 0; z-index: 5; margin-top: 1.2em; padding: .7em; background: var(--sf-card); border: 1px solid var(--sf-line); border-radius: 8px; box-shadow: 0 -6px 14px rgba(0,0,0,.2); }
+    #StealthFinConfigPage .sf-save button:disabled { opacity: .5; }
     #StealthFinConfigPage .sf-save .sf-err { margin-bottom: .5em; }
     #StealthFinConfigPage .sf-save button { margin: 0; }
     @media (max-width: 720px) {
@@ -773,6 +774,10 @@
         showVersion();
         secButtons().forEach(function (b) { setOpen(b, false); });
         syncAllBtn();
+        // Saving the empty fields would overwrite what is stored.
+        var save = page.querySelector('.sf-save button');
+        save.disabled = true;
+        page.querySelector('#SfSaveError').textContent = '';
         Dashboard.showLoadingMsg();
         ApiClient.getPluginConfiguration(pluginId).then(function (config) {
           var settings = {};
@@ -797,9 +802,12 @@
           page.querySelector('#PrerenderParallelism').value = config.PrerenderParallelism || 1;
           page.querySelector('#PrerenderDelayMs').value = config.PrerenderDelayMs == null ? 200 : config.PrerenderDelayMs;
           page.querySelector('#SfExtraError').textContent = '';
-          page.querySelector('#SfSaveError').textContent = '';
           updateSummaries();
+          save.disabled = false;
           Dashboard.hideLoadingMsg();
+        }).catch(function () {
+          Dashboard.hideLoadingMsg();
+          fail(t('page.error.load'));
         });
       });
 

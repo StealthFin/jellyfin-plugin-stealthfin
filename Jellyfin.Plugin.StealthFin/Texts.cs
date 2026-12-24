@@ -18,12 +18,14 @@ internal static partial class Texts
     /// The text in <paramref name="language"/> (such as <c>pt-BR</c>), else in the same language without its region,
     /// else in German, else the ID.
     /// </summary>
-    public static string Get(string id, string? language)
+    public static string Get(string id, string? language) => Get(id, language, Languages.Value);
+
+    internal static string Get(string id, string? language, Dictionary<string, Dictionary<string, string>> languages)
     {
         string[] order = [language ?? BaseLanguage, (language ?? BaseLanguage).Split('-')[0], BaseLanguage];
         foreach (var name in order)
         {
-            if (Languages.Value.TryGetValue(name, out var texts) && texts.TryGetValue(id, out var text) && text.Length > 0)
+            if (languages.TryGetValue(name, out var texts) && texts.TryGetValue(id, out var text) && text.Length > 0)
             {
                 return text;
             }

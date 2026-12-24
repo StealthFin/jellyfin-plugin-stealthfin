@@ -2,6 +2,7 @@ id,text
 page.version,Version {version}
 page.open_all,Alle öffnen
 page.close_all,Alle schliessen
+page.error.load,Die Einstellungen liessen sich nicht laden. Lade die Seite neu.
 legend.intro,"Hier gibst du vor, wie die StealthFin-App auf allen Geräten eingestellt ist. Je Einstellung wählst du {unset}, {default} oder {locked}."
 legend.more,Mehr dazu
 legend.unset,"{mode}: Es gilt, was in der App gewählt ist, sonst der Standard der App."
