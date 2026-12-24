@@ -122,9 +122,11 @@ pass "home rows: defaults by library type; own rows; nothing sent when the built
 
 [ "$(code $BASE/Plugins/$PID/$VER/Image)" = 200 ] || fail "plugin image not served"
 get /web/configurationpages?enableInMainMenu=true "${A[@]}" | py 'assert any(p["Name"]=="StealthFin" and p.get("MenuSection")=="server" for p in d), d' || fail "dashboard menu entry"
-curl -s "$BASE/web/ConfigurationPage?name=StealthFin" "${A[@]}" | grep -q 'id="SfVersion"' || fail "settings page has no place for the version"
-curl -s "$BASE/web/ConfigurationPage?name=StealthFin" "${A[@]}" | grep -q '"mergeNextUp"' || fail "settings page lacks mergeNextUp"
-curl -s "$BASE/web/ConfigurationPage?name=StealthFin" "${A[@]}" | grep -q '"libraryGroup"' || fail "settings page lacks libraryGroup"
+# Read as a whole first: grep -q stops at the first hit, and curl would fail on the closed pipe.
+PAGE=$(curl -sf "$BASE/web/ConfigurationPage?name=StealthFin" "${A[@]}") || fail "settings page not served"
+grep -q 'id="SfVersion"' <<<"$PAGE" || fail "settings page has no place for the version"
+grep -q '"mergeNextUp"' <<<"$PAGE" || fail "settings page lacks mergeNextUp"
+grep -q '"libraryGroup"' <<<"$PAGE" || fail "settings page lacks libraryGroup"
 pass "plugin image; sidebar entry"
 
 # --- The account's own settings, for all its devices ---------------------------
