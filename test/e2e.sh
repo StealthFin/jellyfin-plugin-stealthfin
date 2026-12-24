@@ -68,7 +68,7 @@ pass "badge served without sign-in as png"
 [ "$(code $BASE/StealthFin/v1/config/resolved)" = 401 ] || fail "settings without token"
 get /StealthFin/v1/config/resolved "${U[@]}" | py 'assert sorted(d)==["home"], d' || fail "fresh settings hold more than the default home"
 CONF=$(get /Plugins/$PID/Configuration "${A[@]}")
-SET='{"episodeImage":{"locked":true,"value":"episode"},"detailPoster":{"locked":false,"value":true},"homeHideWatched":{"locked":true,"value":false},"mergeNextUp":{"locked":false,"value":false},"startTimeout":{"locked":true,"value":20},"matchFrameRate":{"locked":false,"value":false},"themeMusicHome":{"locked":false,"value":false},"themeMusicDetail":{"locked":true,"value":true},"themeMusicVolume":{"locked":false,"value":45},"defaultBitrate":{"locked":true,"value":null},"seerr":{"url":"https://seerr.example","apiKey":"abc","nested":{"password":"x","keep":1}}}'
+SET='{"episodeImage":{"locked":true,"value":"episode"},"detailPoster":{"locked":false,"value":true},"homeHideWatched":{"locked":true,"value":false},"mergeNextUp":{"locked":false,"value":false},"libraryGroup":{"locked":true,"value":true},"startTimeout":{"locked":true,"value":20},"matchFrameRate":{"locked":false,"value":false},"themeMusicHome":{"locked":false,"value":false},"themeMusicDetail":{"locked":true,"value":true},"themeMusicVolume":{"locked":false,"value":45},"defaultBitrate":{"locked":true,"value":null},"seerr":{"url":"https://seerr.example","apiKey":"abc","nested":{"password":"x","keep":1}}}'
 echo "$CONF" | python3 -c "import json,sys;c=json.load(sys.stdin);c['SettingsJson']=sys.argv[1];print(json.dumps(c))" "$SET" |
   curl -sf -X POST $BASE/Plugins/$PID/Configuration -H "$H" "${A[@]}" -d @- >/dev/null
 get /StealthFin/v1/config/resolved "${A[@]}" | py 'assert d["seerr"]["apiKey"]=="abc" and d["seerr"]["nested"]["password"]=="x", d' || fail "admin lacks secrets"
@@ -78,6 +78,7 @@ get /StealthFin/v1/config/resolved "${U[@]}" | py 'assert d["episodeImage"]=={"l
 get /StealthFin/v1/config/resolved "${U[@]}" | py 'assert d["detailPoster"]=={"locked":False,"value":True}, d' || fail "detailPoster not in config/resolved"
 get /StealthFin/v1/config/resolved "${U[@]}" | py 'assert d["homeHideWatched"]=={"locked":True,"value":False}, d' || fail "homeHideWatched not in config/resolved"
 get /StealthFin/v1/config/resolved "${U[@]}" | py 'assert d["mergeNextUp"]=={"locked":False,"value":False}, d' || fail "mergeNextUp not in config/resolved"
+get /StealthFin/v1/config/resolved "${U[@]}" | py 'assert d["libraryGroup"]=={"locked":True,"value":True}, d' || fail "libraryGroup not in config/resolved"
 WANT=$(sed -n 's:.*<AssemblyVersion>\(.*\)</AssemblyVersion>.*:\1:p' "$(dirname "$0")/../Jellyfin.Plugin.StealthFin/Jellyfin.Plugin.StealthFin.csproj")
 get /Plugins "${A[@]}" | py "v=[p['Version'] for p in d if p['Id'].replace('-','').lower()=='46863e4ae2cb406384abdc7afed43029']; assert v and v[0]=='$WANT', (v, '$WANT')" || fail "version of the plugin not in the plugin list (the page shows it from there)"
 get /StealthFin/v1/config/resolved "${U[@]}" | py 'assert d["startTimeout"]=={"locked":True,"value":20} and d["themeMusicHome"]=={"locked":False,"value":False} and d["themeMusicDetail"]=={"locked":True,"value":True} and d["themeMusicVolume"]=={"locked":False,"value":45}, d' || fail "startTimeout or theme music not in config/resolved"
@@ -123,6 +124,7 @@ pass "home rows: defaults by library type; own rows; nothing sent when the built
 get /web/configurationpages?enableInMainMenu=true "${A[@]}" | py 'assert any(p["Name"]=="StealthFin" and p.get("MenuSection")=="server" for p in d), d' || fail "dashboard menu entry"
 curl -s "$BASE/web/ConfigurationPage?name=StealthFin" "${A[@]}" | grep -q 'id="SfVersion"' || fail "settings page has no place for the version"
 curl -s "$BASE/web/ConfigurationPage?name=StealthFin" "${A[@]}" | grep -q '"mergeNextUp"' || fail "settings page lacks mergeNextUp"
+curl -s "$BASE/web/ConfigurationPage?name=StealthFin" "${A[@]}" | grep -q '"libraryGroup"' || fail "settings page lacks libraryGroup"
 pass "plugin image; sidebar entry"
 
 # --- The account's own settings, for all its devices ---------------------------
