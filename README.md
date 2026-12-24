@@ -65,6 +65,13 @@ the app used before; the routes keep the same shape under `/StealthFin`.
   setting `libraryPlayHidden`: `{ "locked": true, "value": ["<name>", ...] }`
   (locked by default; since 0.17.0 it can be a default the user may change)
   (names trimmed, distinct ignoring case; left out when the list is empty).
+- **Libraries hidden in the app (0.25.0):** pick libraries by name in the dashboard
+  («Bibliotheken ausblenden», group «Aussehen»); the app leaves them out of its overview of the
+  libraries, of the rows of the home page, of the genres and of the search. Titles that are opened
+  directly stay reachable. Order only, no child protection: the server still lists them. Served in
+  `config/resolved` as the setting `hiddenLibraries`: `{ "locked": true, "value": ["<name>", ...] }`
+  (locked by default, or a default the user may change; names trimmed, distinct ignoring case; left
+  out when the list is empty).
 - **Home rows:** group «Startseite» on the dashboard page: rows (title, kind
   library query / next up / latest, library, item types, sort, filter, limit,
   orientation) can be added, edited, deleted and moved; a button fills the list
