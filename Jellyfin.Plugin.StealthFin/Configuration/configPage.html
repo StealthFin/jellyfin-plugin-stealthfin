@@ -22,6 +22,8 @@
     #StealthFinConfigPage .sf-head { display: flex; align-items: center; gap: .8em; margin: .4em 0 .8em; }
     #StealthFinConfigPage .sf-head img { width: 44px; height: 44px; border-radius: 10px; }
     #StealthFinConfigPage .sf-head h2 { margin: 0; }
+    #StealthFinConfigPage .sf-ver { color: var(--sf-sub); font-size: .8em; line-height: 1.3; margin-top: .15em; }
+    #StealthFinConfigPage .sf-ver:empty { display: none; }
     #StealthFinConfigPage .sf-legend { color: var(--sf-sub); font-size: .9em; line-height: 1.5; }
     #StealthFinConfigPage .sf-legend p { margin: 0; }
     #StealthFinConfigPage .sf-legend b { color: var(--sf-text); }
@@ -93,7 +95,7 @@
   </style>
   <div data-role="content">
     <div class="content-primary sf-wrap">
-      <div class="sf-head"><img src="../StealthFin/ClientIcon" alt="" /><h2>StealthFin</h2></div>
+      <div class="sf-head"><img src="../StealthFin/ClientIcon" alt="" /><div><h2>StealthFin</h2><div class="sf-ver" id="SfVersion"></div></div></div>
       <div class="sf-legend">
         <p>Hier gibst du vor, wie die StealthFin-App auf allen Geräten eingestellt ist. Je Einstellung wählst du <b>Nicht vorgeben</b>, <b>Vorgabe</b> oder <b>Fest</b>.</p>
         <button type="button" class="sf-more" id="SfLegendBtn" aria-expanded="false" aria-controls="SfLegendMore">Mehr dazu</button>
@@ -172,6 +174,7 @@
         ]},
         {"id":"home","title":"Startseite","groups":[
           {"items":[
+            ["mergeNextUp", "Weiterschauen und Als Nächstes in einer Reihe", "bool", null, null, "Ein: eine gemeinsame Reihe. Aus: zwei Reihen, zuerst «Weiterschauen», direkt danach «Als Nächstes». Sind unten die «Reihen der Startseite» festgelegt, gilt bei zwei Reihen deren Reihenfolge. App-Standard: Ein.", ""],
             ["homeHideWatched", "Gesehenes auf der Startseite ausblenden", "bool", null, null, "Gesehenes fehlt in Reihen wie «Zuletzt hinzugefügt» und «Kürzlich erschienen». «Weiterschauen», «Als Nächstes», Favoriten, Bibliothek und Suche zeigen es weiterhin. App-Standard: Ein.", ""],
             "homerows",
             "libraries"
@@ -338,7 +341,7 @@
             row('Wünsche freigeben (Moderation)', 'SfSeerrModeration', 'seerr.moderation', 'Zeigt in der App die Moderation. Der Benutzer braucht zusätzlich das Recht in Seerr selbst. Standard: Aus.', FIXED, '<select id="SfSeerrModeration">' + OFFON + '</select>');
         }
         // homerows: true is the built-in home of the app, false sends the rows below.
-        return row('Reihen der Startseite', 'SfHomeBuiltIn', 'home', '«Nicht vorgeben»: Die App baut ihre eigene Startseite. «Fest» (Standard): Auf jedem Gerät stehen genau diese Reihen, von oben nach unten. «Weiterschauen» und «Als Nächstes» ergeben zusammen eine Reihe.',
+        return row('Reihen der Startseite', 'SfHomeBuiltIn', 'home', '«Nicht vorgeben»: Die App baut ihre eigene Startseite. «Fest» (Standard): Auf jedem Gerät stehen genau diese Reihen, von oben nach unten. «Weiterschauen» und «Als Nächstes» ergeben zusammen eine Reihe, ausser der Schalter darüber trennt sie.',
           modeSelect('SfHomeBuiltIn', 'Reihen der Startseite', [['true', 'Nicht vorgeben'], ['false', 'Fest']]), '',
           '<div id="SfHomeEditor"><div id="SfHomeRows"></div>' +
           '<div class="sf-hactions"><button type="button" class="sf-hbtn" id="SfHomeAdd">Reihe hinzufügen</button>' +
@@ -715,7 +718,22 @@
         });
       })();
 
+      // The version of the plugin that runs, as the dashboard lists it (administrators only, like this page).
+      // If it cannot be read, the place stays empty.
+      function showVersion() {
+        var el = page.querySelector('#SfVersion');
+        el.textContent = '';
+        try {
+          ApiClient.getJSON(ApiClient.getUrl('Plugins')).then(function (plugins) {
+            var mine = (plugins || []).filter(function (p) { return String(p.Id || '').replace(/-/g, '').toLowerCase() === pluginId.replace(/-/g, ''); })[0];
+            var v = mine && mine.Version ? String(mine.Version).replace(/^(\d+\.\d+\.\d+)\.0$/, '$1') : '';
+            el.textContent = /^\d+(\.\d+){1,3}$/.test(v) ? 'Version ' + v : '';
+          }, function () { el.textContent = ''; });
+        } catch (e) { el.textContent = ''; }
+      }
+
       page.addEventListener('pageshow', function () {
+        showVersion();
         // Jellyfin keeps the page between visits: show it closed again, like a fresh one.
         secButtons().forEach(function (b) { setOpen(b, false); });
         syncAllBtn();
