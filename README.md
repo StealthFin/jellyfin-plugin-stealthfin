@@ -72,8 +72,14 @@ the app used before; the routes keep the same shape under `/StealthFin`.
   `config/resolved` as the setting `hiddenLibraries`: `{ "locked": true, "value": ["<name>", ...] }`
   (locked by default, or a default the user may change; names trimmed, distinct ignoring case; left
   out when the list is empty).
+- **Row «Kommende Folgen» (0.26.0):** a kind of home row, `upcoming`, for the dashboard
+  page: the next episode of each series that has not come out yet, with the date (the app asks the
+  server's list of coming episodes). Served in the rows of the home as `{ "upcoming": {} }`.
+  It is only there if it is added to the list of rows: the default rows, a stored list and
+  the built-in home do not change. An app that does not know the kind leaves the section out.
+  No new setting.
 - **Home rows:** group «Startseite» on the dashboard page: rows (title, kind
-  library query / next up / latest, library, item types, sort, filter, limit,
+  library query / next up / upcoming episodes / latest, library, item types, sort, filter, limit,
   orientation) can be added, edited, deleted and moved; a button fills the list
   with the default rows. A fresh install sends these defaults (Continue
   watching, Next up, Latest and Recently released per movie and per series

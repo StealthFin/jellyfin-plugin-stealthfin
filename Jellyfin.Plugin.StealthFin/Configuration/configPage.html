@@ -625,7 +625,7 @@
 
       // ---- Home rows --------------------------------------------------------
       var homeRows = [];
-      var KINDS = [['items', 'Bibliotheksabfrage'], ['nextUp', 'Als Nächstes (Nächste Folgen)'], ['latest', 'Neueste hinzugefügt'], ['libraries', 'Bibliotheken (Kacheln)']];
+      var KINDS = [['items', 'Bibliotheksabfrage'], ['nextUp', 'Als Nächstes (Nächste Folgen)'], ['upcoming', 'Kommende Folgen (noch nicht erschienen)'], ['latest', 'Neueste hinzugefügt'], ['libraries', 'Bibliotheken (Kacheln)']];
       var SORTS = [['', 'Standard'], ['DateCreated', 'Hinzugefügt'], ['PremiereDate', 'Erschienen'], ['SortName', 'Name'], ['DatePlayed', 'Zuletzt gesehen'], ['CommunityRating', 'Bewertung'], ['Random', 'Zufällig']];
       var ORDERS = [['Descending', 'Absteigend'], ['Ascending', 'Aufsteigend']];
       var FILTERS = [['', 'Keiner'], ['IsResumable', 'Angefangen (Weiterschauen)'], ['IsUnplayed', 'Ungesehen'], ['IsFavorite', 'Favoriten']];
@@ -661,7 +661,7 @@
             (isItems ? f('Sortierung', 'SortBy', sel('SortBy', SORTS, r.SortBy || '')) : '') +
             (isItems ? f('Reihenfolge', 'SortOrder', sel('SortOrder', ORDERS, r.SortOrder || 'Descending')) : '') +
             (isItems ? f('Filter', 'Filter', sel('Filter', FILTERS, r.Filter || '')) : '') +
-            (isLib ? '' : f('Höchstens (0 = App-Standard)', 'Limit', '<input class="sf-in" type="number" min="0" data-hr="' + i + '" data-k="Limit" value="' + (r.Limit || 0) + '" />')) +
+            (isLib || r.Kind === 'upcoming' ? '' : f('Höchstens (0 = App-Standard)', 'Limit', '<input class="sf-in" type="number" min="0" data-hr="' + i + '" data-k="Limit" value="' + (r.Limit || 0) + '" />')) +
             f('Darstellung', 'Orientation', sel('Orientation', ORIENTS, r.Orientation || 'vertical')) +
             '</div></div>';
         }).join('') : '<p class="sf-hint">Keine Reihen. «Reihe hinzufügen» oder die Vorlage verwenden.</p>';

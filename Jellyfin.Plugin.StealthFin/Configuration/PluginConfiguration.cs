@@ -85,8 +85,9 @@ public class HomeRow
     public string Title { get; set; } = string.Empty;
 
     /// <summary>
-    /// <c>items</c> (a library query), <c>nextUp</c>, <c>latest</c> (newest) or
-    /// <c>libraries</c> (every library as a tile).
+    /// <c>items</c> (a library query), <c>nextUp</c>, <c>upcoming</c> (the next episode of each
+    /// series that has not come out yet), <c>latest</c> (newest) or <c>libraries</c> (every
+    /// library as a tile).
     /// </summary>
     public string Kind { get; set; } = "items";
 

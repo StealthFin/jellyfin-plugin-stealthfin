@@ -346,6 +346,10 @@ public partial class StealthFinController : ControllerBase
 
                     section["nextUp"] = nextUp;
                     break;
+                case "upcoming":
+                    // The next episode of each series that has not come out yet. The app decides how many.
+                    section["upcoming"] = new JsonObject();
+                    break;
                 case "latest":
                     var latest = new JsonObject { ["groupItems"] = true };
                     if (!string.IsNullOrWhiteSpace(libId))

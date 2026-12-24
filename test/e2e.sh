@@ -102,18 +102,19 @@ assert [x.get("title") for x in s]==["Weiterschauen","Als Nächstes","Kürzlich 
 assert s[3]["latest"]["parentId"] and "includeItemTypes" in s[3]["latest"], s[3]
 assert s[2]["items"]["releasedOnly"] is True and s[2]["items"]["sortBy"]==["PremiereDate"] and s[2]["items"]["parentId"]==s[3]["latest"]["parentId"], s[2]
 assert s[4]=={"title":"Bibliotheken","orientation":"horizontal","libraries":{}}, s[4]' || fail "default home rows"
-HOMEROWS='[{"Title":"Continue Watching","Kind":"items","ItemTypes":["Movie","Episode"],"SortBy":"DatePlayed","SortOrder":"Descending","Filter":"IsResumable","Limit":0,"Orientation":"horizontal"},{"Title":"Next Up","Kind":"nextUp","Limit":5,"Orientation":"horizontal"},{"Title":"Neueste in Movies","Kind":"items","LibraryId":"abc123","ItemTypes":["Movie"],"SortBy":"DateCreated","SortOrder":"Ascending","Limit":12,"Orientation":"vertical"},{"Title":"Neu","Kind":"latest","ItemTypes":["Series"],"Orientation":"vertical"}]'
+HOMEROWS='[{"Title":"Continue Watching","Kind":"items","ItemTypes":["Movie","Episode"],"SortBy":"DatePlayed","SortOrder":"Descending","Filter":"IsResumable","Limit":0,"Orientation":"horizontal"},{"Title":"Next Up","Kind":"nextUp","Limit":5,"Orientation":"horizontal"},{"Title":"Neueste in Movies","Kind":"items","LibraryId":"abc123","ItemTypes":["Movie"],"SortBy":"DateCreated","SortOrder":"Ascending","Limit":12,"Orientation":"vertical"},{"Title":"Neu","Kind":"latest","ItemTypes":["Series"],"Orientation":"vertical"},{"Title":"Kommende Folgen","Kind":"upcoming","Limit":3,"Orientation":"horizontal"}]'
 echo "$CONF" | python3 -c "import json,sys;c=json.load(sys.stdin);c['HomeRows']=json.loads(sys.argv[1]);c['HomeUseBuiltIn']=True;print(json.dumps(c))" "$HOMEROWS" |
   curl -sf -X POST $BASE/Plugins/$PID/Configuration -H "$H" "${A[@]}" -d @- >/dev/null
 get /StealthFin/v1/config/resolved "${U[@]}" | py 'assert "home" not in d, d' || fail "home rows sent while the built-in home is on"
 echo "$CONF" | python3 -c "import json,sys;c=json.load(sys.stdin);c['HomeRows']=json.loads(sys.argv[1]);c['HomeUseBuiltIn']=False;print(json.dumps(c))" "$HOMEROWS" |
   curl -sf -X POST $BASE/Plugins/$PID/Configuration -H "$H" "${A[@]}" -d @- >/dev/null
 get /StealthFin/v1/config/resolved "${U[@]}" | py '
-h=d["home"]; assert h["locked"] is True; s=h["value"]["sections"]; assert len(s)==4, s
+h=d["home"]; assert h["locked"] is True; s=h["value"]["sections"]; assert len(s)==5, s
 assert s[0]=={"title":"Continue Watching","orientation":"horizontal","items":{"sortBy":["DatePlayed"],"sortOrder":["Descending"],"includeItemTypes":["Movie","Episode"],"filters":["IsResumable"]}}, s[0]
 assert s[1]=={"title":"Next Up","orientation":"horizontal","nextUp":{"limit":5}}, s[1]
 assert s[2]["items"]=={"sortBy":["DateCreated"],"sortOrder":["Ascending"],"includeItemTypes":["Movie"],"parentId":"abc123","limit":12}, s[2]
-assert s[3]["latest"]=={"groupItems":True}, s[3]' || fail "home rows (latest never filters Series)"
+assert s[3]["latest"]=={"groupItems":True}, s[3]
+assert s[4]=={"title":"Kommende Folgen","orientation":"horizontal","upcoming":{}}, s[4]' || fail "home rows (latest never filters Series)"
 echo "$CONF" | curl -sf -X POST $BASE/Plugins/$PID/Configuration -H "$H" "${A[@]}" -d @- >/dev/null
 get /StealthFin/v1/config/resolved "${U[@]}" | py 'assert len(d["home"]["value"]["sections"])==5, d' || fail "default rows come back"
 pass "home rows: defaults by library type; own rows; nothing sent when the built-in home is on"
