@@ -733,16 +733,17 @@
       function newRow() {
         return { Title: '', Kind: 'items', LibraryId: '', ItemTypes: [], SortBy: 'DateCreated', SortOrder: 'Descending', Filter: '', Limit: 0, Orientation: 'vertical' };
       }
+      // The rows of a fresh install, as in HomeRow.Defaults(): without titles, the app names them.
       function templateRows() {
         function r(o) { return Object.assign({ Title: '', Kind: 'items', LibraryId: '', LibraryType: '', ReleasedOnly: false, ItemTypes: [], SortBy: '', SortOrder: 'Descending', Filter: '', Limit: 0, Orientation: 'vertical' }, o); }
         return [
-          r({ Title: 'Weiterschauen', ItemTypes: ['Movie', 'Episode'], SortBy: 'DatePlayed', Filter: 'IsResumable', Orientation: 'horizontal' }),
-          r({ Title: 'Als Nächstes', Kind: 'nextUp', Orientation: 'horizontal' }),
-          r({ Title: 'Kürzlich erschienen in {library}', LibraryType: 'movies', ItemTypes: ['Movie'], SortBy: 'PremiereDate', ReleasedOnly: true }),
-          r({ Title: 'Kürzlich erschienen in {library}', LibraryType: 'tvshows', ItemTypes: ['Series'], SortBy: 'PremiereDate', ReleasedOnly: true }),
-          r({ Title: 'Neueste in {library}', Kind: 'latest', LibraryType: 'movies', ItemTypes: ['Movie'] }),
-          r({ Title: 'Neueste in {library}', Kind: 'latest', LibraryType: 'tvshows' }),
-          r({ Title: 'Bibliotheken', Kind: 'libraries', Orientation: 'horizontal' })
+          r({ ItemTypes: ['Movie', 'Episode'], SortBy: 'DatePlayed', Filter: 'IsResumable', Orientation: 'horizontal' }),
+          r({ Kind: 'nextUp', Orientation: 'horizontal' }),
+          r({ LibraryType: 'movies', ItemTypes: ['Movie'], SortBy: 'PremiereDate', ReleasedOnly: true }),
+          r({ LibraryType: 'tvshows', ItemTypes: ['Series'], SortBy: 'PremiereDate', ReleasedOnly: true }),
+          r({ Kind: 'latest', LibraryType: 'movies', ItemTypes: ['Movie'] }),
+          r({ Kind: 'latest', LibraryType: 'tvshows' }),
+          r({ Kind: 'libraries', Orientation: 'horizontal' })
         ];
       }
       function readHomeRows() {
