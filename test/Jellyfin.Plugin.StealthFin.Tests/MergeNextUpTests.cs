@@ -37,7 +37,7 @@ public class MergeNextUpTests
         var hide = Array.FindIndex(lines, l => l.TrimStart().StartsWith("[\"homeHideWatched\"", StringComparison.Ordinal));
         Assert.True(merge >= 0 && merge < hide, "same place and order as in the app");
         Assert.Contains("\"bool\"", lines[merge]);
-        Assert.Contains("Weiterschauen und Als Nächstes in einer Reihe", lines[merge]);
+        Assert.Contains("\"settings.merge_next_up\"", lines[merge]);
         Assert.DoesNotMatch(@", true\],?\s*$", lines[merge]);
     }
 

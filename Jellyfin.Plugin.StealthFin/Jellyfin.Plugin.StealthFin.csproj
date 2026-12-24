@@ -22,12 +22,54 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 
+  <!-- One file per language. The context is only for those who translate. -->
+  <ItemGroup>
+    <Texts Include="..\strings\*.csv" Exclude="..\strings\context.csv" />
+    <EmbeddedResource Include="@(Texts)" LogicalName="strings/%(Filename).csv" WithCulture="false" />
+  </ItemGroup>
+
   <ItemGroup>
     <None Remove="Configuration\configPage.html" />
-    <EmbeddedResource Include="Configuration\configPage.html" />
+    <EmbeddedResource Include="$(IntermediateOutputPath)configPage.html" LogicalName="Jellyfin.Plugin.StealthFin.Configuration.configPage.html" />
     <EmbeddedResource Include="Resources\client-icon.png" />
     <None Include="Resources\logo.png" />
     <InternalsVisibleTo Include="Jellyfin.Plugin.StealthFin.Tests" />
   </ItemGroup>
+
+  <!-- Puts the texts of all languages into the settings page, as the object that its script reads. -->
+  <UsingTask TaskName="PutTextsIntoPage" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Page ParameterType="Microsoft.Build.Framework.ITaskItem" Required="true" />
+      <Texts ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+      <Result ParameterType="Microsoft.Build.Framework.ITaskItem" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System" />
+      <Using Namespace="System.IO" />
+      <Using Namespace="System.Linq" />
+      <Code Type="Fragment" Language="cs">
+<![CDATA[
+        // "<" is escaped, so that no text can end the script.
+        Func<string, string> quote = text => "\"" + text.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\r", "").Replace("\n", "\\n").Replace("<", "\\u003c") + "\"";
+        string texts = string.Join(",", Texts.Select(file => quote(file.GetMetadata("Filename")) + ":" + quote(File.ReadAllText(file.GetMetadata("FullPath")))));
+        string page = File.ReadAllText(Page.GetMetadata("FullPath")).Replace("/*TEXTS*/", texts);
+        string result = Result.GetMetadata("FullPath");
+        // Left alone if nothing has changed, so that the build need not compile again.
+        if (!File.Exists(result) || File.ReadAllText(result) != page)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(result));
+            File.WriteAllText(result, page);
+        }
+]]>
+      </Code>
+    </Task>
+  </UsingTask>
+
+  <Target Name="TextsIntoPage" BeforeTargets="BeforeBuild">
+    <PutTextsIntoPage Page="Configuration\configPage.html" Texts="@(Texts)" Result="$(IntermediateOutputPath)configPage.html" />
+    <ItemGroup>
+      <FileWrites Include="$(IntermediateOutputPath)configPage.html" />
+    </ItemGroup>
+  </Target>
 
 </Project>

@@ -61,7 +61,7 @@ public class UpcomingRowTests
     {
         var page = Page();
 
-        Assert.Contains("['upcoming', 'Kommende Folgen", page);
+        Assert.Contains("['upcoming', 'home_rows.kind.upcoming']", page);
         Assert.Contains("r.Kind === 'upcoming' ? ''", page);
     }
 
