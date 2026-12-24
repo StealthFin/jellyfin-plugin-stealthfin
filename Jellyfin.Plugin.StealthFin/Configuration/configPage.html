@@ -154,7 +154,7 @@
       // A category is a group of the app's settings page. An item is a field or
       // the name of a row that is made by customRow().
       // A field is [key, label, type, choices, alias, hint, unit]; type is
-      // bool | number | text | choice | libs | libopts (choices: [value, label]).
+      // bool | number | choice (choices: [value, label]).
       // A number may go on with [min, max]: then only whole numbers in that range.
       // A last true: only a default, the app never lets the plugin fix it.
       var CATS = [
@@ -223,77 +223,28 @@
       function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
       function idOf(key) { return 'sf_' + key.replace(/\W/g, '_'); }
 
-      var LIBOPTS = [
-        ['display', 'Anzeige', [['row', 'Reihe'], ['list', 'Liste']]],
-        ['cardStyle', 'Kartenstil', [['compact', 'Kompakt'], ['detailed', 'Ausführlich']]],
-        ['imageStyle', 'Bildstil', [['poster', 'Poster'], ['cover', 'Titelbild']]],
-        ['showTitles', 'Titel anzeigen', [['true', 'Ja'], ['false', 'Nein']]],
-        ['showStats', 'Statistiken anzeigen', [['true', 'Ja'], ['false', 'Nein']]]
-      ];
-      var libsState = {};
       var libInfos = [];
 
       function valueInput(f) {
         var id = idOf(f[0]) + '_v';
         if (f[2] === 'bool') return '<select class="sf-v" id="' + id + '"><option value="true">Ein</option><option value="false">Aus</option></select>';
         if (f[2] === 'choice') return '<select class="sf-v" id="' + id + '">' + f[3].map(function (c) { return '<option value="' + esc(c[0]) + '">' + esc(c[1]) + '</option>'; }).join('') + '</select>';
-        if (f[2] === 'libs') return '<div class="sf-v sf-multi" id="' + id + '"></div>';
-        if (f[2] === 'libopts') {
-          return '<div class="sf-v sf-multi" id="' + id + '">' + LIBOPTS.map(function (o) {
-            return '<label>' + esc(o[1]) + '</label><select data-sub="' + o[0] + '">' + o[2].map(function (c) { return '<option value="' + c[0] + '">' + esc(c[1]) + '</option>'; }).join('') + '</select>';
-          }).join('') + '</div>';
-        }
-        var type = f[2] === 'number' ? 'number" step="any' : 'text';
-        var input = '<input class="sf-in sf-v" type="' + type + '" id="' + id + '" autocomplete="off" />';
+        var input = '<input class="sf-in sf-v" type="number" step="any" id="' + id + '" autocomplete="off" />';
         return f[6] ? '<div class="sf-unit">' + input + '<span>' + esc(f[6]) + '</span></div>' : input;
       }
-
-      function renderLibField(f) {
-        var box = page.querySelector('#' + idOf(f[0]) + '_v');
-        if (!box) return;
-        var ids = libsState[f[0]] || [];
-        var infos = (libInfos || []).slice();
-        ids.forEach(function (id) { if (!infos.some(function (l) { return l.id === id; })) infos.push({ id: id, name: id + ' (unbekannt)' }); });
-        var off = page.querySelector('#' + idOf(f[0]) + '_m').value === 'app';
-        box.innerHTML = infos.length ? infos.map(function (l) {
-          return '<label><input type="checkbox" data-id="' + esc(l.id) + '"' + (ids.indexOf(l.id) >= 0 ? ' checked' : '') + (off ? ' disabled' : '') + ' /> ' + esc(l.name) + '</label>';
-        }).join('') : '<span class="sf-hint">Keine Bibliotheken gefunden.</span>';
-      }
-      function renderLibFields() { FIELDS.forEach(function (f) { if (f[2] === 'libs') renderLibField(f); }); }
 
       // Sets / reads the value cell of a field, by its type.
       function setVal(f, v) {
         var el = page.querySelector('#' + idOf(f[0]) + '_v');
-        if (f[2] === 'libs') { libsState[f[0]] = Array.isArray(v) ? v.slice() : []; renderLibField(f); return; }
-        if (f[2] === 'libopts') {
-          var o = v && typeof v === 'object' ? v : {};
-          Array.prototype.forEach.call(el.querySelectorAll('select[data-sub]'), function (s) {
-            var x = o[s.getAttribute('data-sub')];
-            if (x !== undefined && x !== null) s.value = String(x);
-          });
-          return;
-        }
         el.value = f[2] === 'bool' ? (v ? 'true' : 'false') : String(v);
       }
       function resetVal(f) {
         var el = page.querySelector('#' + idOf(f[0]) + '_v');
-        if (f[2] === 'libs') { libsState[f[0]] = []; renderLibField(f); }
-        else if (el.tagName === 'INPUT') el.value = '';
+        if (el.tagName === 'INPUT') el.value = '';
       }
       // The value of a field as the app stores it; { problem } when it cannot be read.
       function getVal(f) {
         var el = page.querySelector('#' + idOf(f[0]) + '_v');
-        if (f[2] === 'libs') {
-          return { value: Array.prototype.map.call(el.querySelectorAll('input:checked'), function (c) { return c.getAttribute('data-id'); }) };
-        }
-        if (f[2] === 'libopts') {
-          var o = {};
-          Array.prototype.forEach.call(el.querySelectorAll('select[data-sub]'), function (s) {
-            var k = s.getAttribute('data-sub');
-            o[k] = k === 'showTitles' || k === 'showStats' ? s.value === 'true' : s.value;
-          });
-          return { value: o };
-        }
         var raw = el.value;
         if (f[2] === 'bool') return { value: raw === 'true' };
         if (f[2] === 'number') {
@@ -302,13 +253,8 @@
           if (f[7] && (n % 1 !== 0 || n < f[7][0] || n > f[7][1])) return { problem: '„' + f[1] + '“ braucht eine ganze Zahl von ' + f[7][0] + ' bis ' + f[7][1] + '.' };
           return { value: n };
         }
-        if (f[2] === 'choice') {
-          var c = f[3].filter(function (x) { return String(x[0]) === raw; })[0];
-          return { value: c ? c[0] : raw };
-        }
-        var t = raw.trim();
-        if (!t) return { problem: '„' + f[1] + '“ ist leer: dann „Nicht vorgeben“ wählen.' };
-        return { value: t };
+        var c = f[3].filter(function (x) { return String(x[0]) === raw; })[0];
+        return { value: c ? c[0] : raw };
       }
 
       // One line of the form. mode: how it counts, value: the choice, wide: what goes below both.
@@ -434,9 +380,7 @@
 
       function syncDisabled(f) {
         var off = page.querySelector('#' + idOf(f[0]) + '_m').value === 'app';
-        var el = page.querySelector('#' + idOf(f[0]) + '_v');
-        el.disabled = off;
-        Array.prototype.forEach.call(el.querySelectorAll('input,select'), function (x) { x.disabled = off; });
+        page.querySelector('#' + idOf(f[0]) + '_v').disabled = off;
       }
 
       function isObj(x) { return !!x && typeof x === 'object' && !Array.isArray(x); }
@@ -760,7 +704,6 @@
             libraryNames = (folders || []).map(function (f) { return f.Name; }).filter(Boolean);
             libInfos = (folders || []).filter(function (f) { return f.Name && f.ItemId; }).map(function (f) { return { id: f.ItemId, name: f.Name, type: (f.CollectionType || '').toLowerCase() }; });
             renderLibs();
-            renderLibFields();
             renderHome();
             updateSummaries();
           }, function () { libraryNames = []; libInfos = []; renderLibs(); updateSummaries(); });
