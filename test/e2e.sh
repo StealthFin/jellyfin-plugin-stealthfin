@@ -68,7 +68,7 @@ pass "badge served without sign-in as png"
 [ "$(code $BASE/StealthFin/v1/config/resolved)" = 401 ] || fail "settings without token"
 get /StealthFin/v1/config/resolved "${U[@]}" | py 'assert sorted(d)==["home"], d' || fail "fresh settings hold more than the default home"
 CONF=$(get /Plugins/$PID/Configuration "${A[@]}")
-SET='{"episodeImage":{"locked":true,"value":"episode"},"detailPoster":{"locked":false,"value":true},"homeHideWatched":{"locked":true,"value":false},"mergeNextUp":{"locked":false,"value":false},"libraryGroup":{"locked":true,"value":true},"startTimeout":{"locked":true,"value":20},"matchFrameRate":{"locked":false,"value":false},"themeMusicHome":{"locked":false,"value":false},"themeMusicDetail":{"locked":true,"value":true},"themeMusicVolume":{"locked":false,"value":45},"defaultBitrate":{"locked":true,"value":null},"seerr":{"url":"https://seerr.example","apiKey":"abc","nested":{"password":"x","keep":1}}}'
+SET='{"episodeImage":{"locked":true,"value":"episode"},"detailPoster":{"locked":false,"value":true},"homeHideWatched":{"locked":true,"value":false},"mergeNextUp":{"locked":false,"value":false},"libraryGroup":{"locked":true,"value":true},"navigationBar":{"locked":false,"value":["Downloads","bogus","settings","settings","more","library","search","more"]},"startTimeout":{"locked":true,"value":20},"matchFrameRate":{"locked":false,"value":false},"themeMusicHome":{"locked":false,"value":false},"themeMusicDetail":{"locked":true,"value":true},"themeMusicVolume":{"locked":false,"value":45},"defaultBitrate":{"locked":true,"value":null},"seerr":{"url":"https://seerr.example","apiKey":"abc","nested":{"password":"x","keep":1}}}'
 echo "$CONF" | python3 -c "import json,sys;c=json.load(sys.stdin);c['SettingsJson']=sys.argv[1];print(json.dumps(c))" "$SET" |
   curl -sf -X POST $BASE/Plugins/$PID/Configuration -H "$H" "${A[@]}" -d @- >/dev/null
 get /StealthFin/v1/config/resolved "${A[@]}" | py 'assert d["seerr"]["apiKey"]=="abc" and d["seerr"]["nested"]["password"]=="x", d' || fail "admin lacks secrets"
@@ -79,6 +79,7 @@ get /StealthFin/v1/config/resolved "${U[@]}" | py 'assert d["detailPoster"]=={"l
 get /StealthFin/v1/config/resolved "${U[@]}" | py 'assert d["homeHideWatched"]=={"locked":True,"value":False}, d' || fail "homeHideWatched not in config/resolved"
 get /StealthFin/v1/config/resolved "${U[@]}" | py 'assert d["mergeNextUp"]=={"locked":False,"value":False}, d' || fail "mergeNextUp not in config/resolved"
 get /StealthFin/v1/config/resolved "${U[@]}" | py 'assert d["libraryGroup"]=={"locked":True,"value":True}, d' || fail "libraryGroup not in config/resolved"
+get /StealthFin/v1/config/resolved "${U[@]}" | py 'assert d["navigationBar"]=={"locked":False,"value":["downloads","settings","more","library","search","favorites","wishlist","genres"]}, d' || fail "navigationBar not cleaned in config/resolved"
 WANT=$(sed -n 's:.*<AssemblyVersion>\(.*\)</AssemblyVersion>.*:\1:p' "$(dirname "$0")/../Jellyfin.Plugin.StealthFin/Jellyfin.Plugin.StealthFin.csproj")
 get /Plugins "${A[@]}" | py "v=[p['Version'] for p in d if p['Id'].replace('-','').lower()=='46863e4ae2cb406384abdc7afed43029']; assert v and v[0]=='$WANT', (v, '$WANT')" || fail "version of the plugin not in the plugin list (the page shows it from there)"
 get /StealthFin/v1/config/resolved "${U[@]}" | py 'assert d["startTimeout"]=={"locked":True,"value":20} and d["themeMusicHome"]=={"locked":False,"value":False} and d["themeMusicDetail"]=={"locked":True,"value":True} and d["themeMusicVolume"]=={"locked":False,"value":45}, d' || fail "startTimeout or theme music not in config/resolved"
@@ -127,6 +128,7 @@ PAGE=$(curl -sf "$BASE/web/ConfigurationPage?name=StealthFin" "${A[@]}") || fail
 grep -q 'id="SfVersion"' <<<"$PAGE" || fail "settings page has no place for the version"
 grep -q '"mergeNextUp"' <<<"$PAGE" || fail "settings page lacks mergeNextUp"
 grep -q '"libraryGroup"' <<<"$PAGE" || fail "settings page lacks libraryGroup"
+grep -q 'SfNavMode' <<<"$PAGE" || fail "settings page lacks the bar"
 pass "plugin image; sidebar entry"
 
 # --- The account's own settings, for all its devices ---------------------------
@@ -136,6 +138,9 @@ curl -sf -X PUT $BASE/StealthFin/v1/settings/mine "${U[@]}" -H "$H" -d '{"values
   py 'assert d["values"]["subtitleSize"]==1.5 and d["values"]["libraryOptions"]=={"display":"row"}, d' || fail "own settings write"
 curl -sf -X PUT $BASE/StealthFin/v1/settings/mine "${U[@]}" -H "$H" -d '{"values":{"subtitleSize":2},"remove":["skipIntro"]}' >/dev/null
 get /StealthFin/v1/settings/mine "${U[@]}" | py 'assert d["values"]=={"subtitleSize":2,"libraryOptions":{"display":"row"}}, d' || fail "own settings merge and remove"
+curl -sf -X PUT $BASE/StealthFin/v1/settings/mine "${U[@]}" -H "$H" -d '{"values":{"navigationBar":["search","x","favorites","library","downloads","more"]}}' >/dev/null
+get /StealthFin/v1/settings/mine "${U[@]}" | py 'assert d["values"]["navigationBar"]==["search","favorites","library","more","downloads","wishlist","genres","settings"], d' || fail "own bar not cleaned"
+curl -sf -X PUT $BASE/StealthFin/v1/settings/mine "${U[@]}" -H "$H" -d '{"values":{},"remove":["navigationBar"]}' >/dev/null
 get /StealthFin/v1/settings/mine "${A[@]}" | py 'assert d=={"values":{}}, d' || fail "own settings leak to another account"
 [ "$(code -X PUT $BASE/StealthFin/v1/settings/mine "${U[@]}" -H "$H" -d '{"values":{"seerrApiKey":"x"}}')" = 400 ] || fail "a credential is stored"
 [ "$(code -X PUT $BASE/StealthFin/v1/settings/mine "${U[@]}" -H "$H" -d '{"values":{"bad key":1}}')" = 400 ] || fail "a bad key is stored"

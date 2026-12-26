@@ -72,6 +72,20 @@ the app used before; the routes keep the same shape under `/StealthFin`.
   `config/resolved` as the setting `hiddenLibraries`: `{ "locked": true, "value": ["<name>", ...] }`
   (locked by default, or a default the user may change; names trimmed, distinct ignoring case; left
   out when the list is empty).
+- **Bar of the app (0.29.0):** app setting `navigationBar` for the bar of the app on phone and tablet (upright at
+  most five buttons: Home always first and not in the list, «Mehr» last, up to three chosen ones between them), offered
+  in the form under Aussehen as «Leiste», as *Nicht vorgeben*, *Vorgabe* or *Fest*: `{ "locked": bool, "value":
+  ["search", "favorites", "library", "more", "wishlist", "genres", "downloads", "settings"] }`. The IDs are `search`,
+  `favorites`, `library`, `wishlist`, `genres`, `downloads`, `settings` and exactly once `more`, the boundary: before
+  it 0 to 3 buttons for the bar, behind it the rest, shown under «Mehr». The list above is the default; *Nicht
+  vorgeben* leaves the key out. The server cleans every list it serves (also one in the account's own settings,
+  `v1/settings/mine`, when the app keeps it as a plain list): unknown and double IDs go (case and blanks ignored),
+  missing ones come last, without `more` the boundary stands after the first three, more than three before it move
+  behind it; a broken value never raises an error (not a list: the default; an entry without a value: left out). The
+  page has two lists, «In der Leiste» and «In Mehr», with *Hoch* and *Runter* buttons (keyboard works); a full bar
+  sends its last button to «Mehr» when another comes in. Needs an app from the version with the settable bar
+  (**TODO: enter the app version here**); older apps ignore the key. Served like the other settings; no stored key or
+  route changed.
 - **Group libraries of the same kind (0.27.0):** app setting `libraryGroup` (`true`: all movie libraries
   are one tile in the app and all series libraries another; libraries of both kinds, a kind with only
   one library and hidden libraries do not count; the rows of the home page stay one per library; app

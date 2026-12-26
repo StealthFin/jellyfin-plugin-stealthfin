@@ -185,6 +185,12 @@ public partial class StealthFinController : ControllerBase
             all[pair.Key] = pair.Value?.DeepClone();
         }
 
+        // The account's own bar, if the app keeps it as a plain list: cleaned like the one of the plugin.
+        if (all[NavigationBar.Key] is JsonArray)
+        {
+            all[NavigationBar.Key] = NavigationBar.Clean(all[NavigationBar.Key]);
+        }
+
         return all;
     }
 
@@ -265,6 +271,9 @@ public partial class StealthFinController : ControllerBase
 
         // Libraries that the app hides in its overview, home rows, genres and search.
         AddList(settings, "hiddenLibraries", lists?.HiddenLibraries, lists?.HiddenLibrariesLocked ?? true);
+
+        // The bar of the app: a list that is always usable, or left out.
+        NavigationBar.CleanEntry(settings);
 
         // The home rows set on the page, in the form the app reads them. Left
         // out while the built-in home is on, so the app builds its own.

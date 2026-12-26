@@ -90,6 +90,23 @@ settings.library_group,Gleiche Arten zusammenfassen
 settings.library_group.hint,"Ein: Alle Filmbibliotheken sind in der App eine Kachel, alle Serienbibliotheken eine. Gemischte Bibliotheken und eine Art mit nur einer Bibliothek bleiben einzeln, ausgeblendete zählen nicht mit. Die Reihen der Startseite bleiben je Bibliothek. App-Standard: Aus."
 settings.library_play_hidden,Bibliotheken ohne Abspielen
 settings.library_play_hidden.hint,Diese Bibliotheken zeigen in der App keine Knöpfe «Abspielen» und «Zufällig».
+settings.navigation_bar,Leiste
+settings.navigation_bar.hint,"Gilt für Handy und Tablet, hochkant: höchstens fünf Knöpfe. «Start» steht fest zuerst und «Mehr» zuletzt, dazwischen stehen bis zu drei gewählte. Alles andere liegt in «Mehr». Ist die Leiste voll, rückt der letzte Knopf nach «Mehr», wenn ein weiterer hineinkommt. Braucht eine App-Version mit der einstellbaren Leiste. App-Standard: Suche, Favoriten, Bibliothek."
+nav.bar,In der Leiste
+nav.more,In «Mehr»
+nav.empty_bar,Kein Knopf. Die Leiste hat dann nur «Start» und «Mehr».
+nav.empty_more,Kein Knopf.
+nav.up,Hoch
+nav.down,Runter
+nav.up.label,{name} nach oben
+nav.down.label,{name} nach unten
+nav.item.search,Suche
+nav.item.favorites,Favoriten
+nav.item.library,Bibliothek
+nav.item.wishlist,Wunschliste
+nav.item.genres,Genres
+nav.item.downloads,Downloads
+nav.item.settings,Einstellungen
 settings.group.music,Titelmusik
 settings.theme_music_home,Auf der Startseite
 settings.theme_music_home.hint,"Spielt die Musik des gewählten Titels, nur am TV. App-Standard: Ein."
