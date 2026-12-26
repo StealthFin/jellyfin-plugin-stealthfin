@@ -1,27 +1,30 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+using MediaBrowser.Controller.Configuration;
 using MediaBrowser.Model.Tasks;
 
 namespace Jellyfin.Plugin.StealthFin.Images;
 
 /// <summary>
-/// «StealthFin: Bilder vorberechnen»: checks the images of the whole library
+/// The scheduled task that checks the images of the whole library
 /// and renders the sizes the app asks for where they are missing or changed.
+/// Its name and description are in the language of the server.
 /// </summary>
 public class PrerenderTask : IScheduledTask
 {
     private readonly ImagePrerenderer _prerenderer;
+    private readonly IServerConfigurationManager _server;
 
-    public PrerenderTask(ImagePrerenderer prerenderer)
+    public PrerenderTask(ImagePrerenderer prerenderer, IServerConfigurationManager server)
     {
         _prerenderer = prerenderer;
+        _server = server;
     }
 
-    public string Name => "StealthFin: Bilder vorberechnen";
+    public string Name => Texts.Get("prerender.task", _server.Configuration.UICulture);
 
     public string Key => "StealthFinPrerenderImages";
 
-    public string Description =>
-        "Berechnet die Bildgrößen, die die StealthFin-App anfragt, im Voraus, wo sie fehlen oder das Bild sich geändert hat.";
+    public string Description => Texts.Get("prerender.task.text", _server.Configuration.UICulture);
 
     public string Category => "StealthFin";
 

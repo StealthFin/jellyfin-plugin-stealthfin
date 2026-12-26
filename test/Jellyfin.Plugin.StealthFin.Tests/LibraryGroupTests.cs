@@ -45,7 +45,7 @@ public class LibraryGroupTests
         var theme = LineOf(lines, "{\"id\":\"theme\"");
         Assert.True(look >= 0 && look < hidden && hidden < group && group < play && play < theme, "same group and order as in the app");
         Assert.Contains("\"bool\"", lines[group]);
-        Assert.Contains("Gleiche Arten zusammenfassen", lines[group]);
+        Assert.Contains("\"settings.library_group\"", lines[group]);
         // A line that ends in `, true]` would make the setting always fixed.
         Assert.DoesNotMatch(@", true\],?\s*$", lines[group]);
     }

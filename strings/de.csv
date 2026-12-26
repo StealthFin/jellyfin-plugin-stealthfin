@@ -1,0 +1,201 @@
+id,text
+page.version,Version {version}
+page.open_all,Alle öffnen
+page.close_all,Alle schliessen
+page.error.load,Die Einstellungen liessen sich nicht laden. Lade die Seite neu.
+legend.intro,"Hier gibst du vor, wie die StealthFin-App auf allen Geräten eingestellt ist. Je Einstellung wählst du {unset}, {default} oder {locked}."
+legend.more,Mehr dazu
+legend.unset,"{mode}: Es gilt, was in der App gewählt ist, sonst der Standard der App."
+legend.default,"{mode}: Der Wert gilt, bis jemand in der App selbst etwas wählt."
+legend.locked,{mode}: Der Wert gilt immer. In der App ist die Einstellung ausgegraut.
+legend.names,Gruppen und Namen sind dieselben wie in den Einstellungen der App. Zugangsdaten (API-Schlüssel) erhalten nur Konten mit Administratorrechten.
+mode.unset,Nicht vorgeben
+mode.default,Vorgabe
+mode.locked,Fest
+mode.label,{name}: gilt als
+column.setting,Einstellung
+column.mode,Gilt als
+column.value,Wert
+common.on,Ein
+common.off,Aus
+common.yes,Ja
+common.no,Nein
+common.save,Speichern
+unit.seconds,s
+unit.milliseconds,ms
+unit.percent,%
+time.minutes#one,{count} Minute
+time.minutes#other,{count} Minuten
+time.hours#one,{count} Stunde
+time.hours#other,{count} Stunden
+settings.unknown_value,{value} (unbekannt)
+settings.error.number,«{name}» braucht eine Zahl.
+settings.error.range,«{name}» braucht eine ganze Zahl von {min} bis {max}.
+settings.group.playback,Wiedergabe & Steuerung
+playback.skip_back,Zurückspulen
+playback.skip_back.hint,So weit springt der Knopf zurück. App-Standard: 10.
+playback.skip_forward,Vorspulen
+playback.skip_forward.hint,So weit springt der Knopf vor. App-Standard: 30.
+playback.pause_rewind,Nach Pause zurückspulen
+playback.pause_rewind.hint,So weit springt der Film nach einer Pause zurück. App-Standard: Aus.
+playback.pause_rewind.off,Aus
+playback.seconds#one,{count} Sekunde
+playback.seconds#other,{count} Sekunden
+playback.start_timeout,Wartezeit beim Filmstart
+playback.start_timeout.hint,"So lange wartet die App auf das erste Bild, dann bricht sie ab. 10 bis 300, ganze Zahl (schlafende Platten brauchen oft 10 bis 15). App-Standard: 60."
+playback.frame_rate,Bildrate des Fernsehers anpassen
+playback.frame_rate.hint,"Nur TV-Geräte. Vermeidet Ruckeln, das Bild wird beim Start kurz schwarz. Nur als Vorgabe: Wer es an einer Box umstellt, ändert es nur dort. App-Standard: Ein."
+settings.group.tracks,Audio & Untertitel
+playback.subtitle_mode,Untertitel einschalten
+playback.subtitle_mode.hint,Wann Untertitel von selbst erscheinen. «Standard» wirkt in der App wie «Nur erzwungene». App-Standard: Nur erzwungene.
+playback.subtitle_mode.default,Standard
+playback.subtitle_mode.never,Nie
+playback.subtitle_mode.forced,Nur erzwungene
+playback.subtitle_mode.foreign,Bei fremdem Ton
+playback.subtitle_mode.always,Immer
+settings.group.home,Startseite
+settings.merge_next_up,Weiterschauen und Als Nächstes in einer Reihe
+settings.merge_next_up.hint,"Ein: eine gemeinsame Reihe. Aus: zwei Reihen, zuerst «Weiterschauen», direkt danach «Als Nächstes». Sind unten die «Reihen der Startseite» festgelegt, gilt bei zwei Reihen deren Reihenfolge. App-Standard: Ein."
+settings.hide_watched,Gesehenes ausblenden
+settings.hide_watched.hint,"Gesehenes fehlt in Reihen wie «Neu» und «Kürzlich erschienen». «Weiterschauen», «Als Nächstes», Favoriten, Bibliothek und Suche zeigen es weiterhin. App-Standard: Ein."
+settings.home_sections,Reihen der Startseite
+settings.home_sections.hint,"«Nicht vorgeben»: Die App baut ihre eigene Startseite. «Fest» (Standard): Auf jedem Gerät stehen genau diese Reihen, von oben nach unten. «Weiterschauen» und «Als Nächstes» ergeben zusammen eine Reihe, ausser der Schalter darüber trennt sie."
+settings.home_excluded,Bibliotheken ohne Reihen
+settings.home_excluded.hint,"Ihre Titel fehlen in «Weiterschauen», «Als Nächstes», «Neu» und «Kürzlich erschienen», auch in den Reihen oben (z. B. eine Musikvideo-Bibliothek, die als Serienbibliothek geführt ist). In der Bibliothek und in der Suche bleiben sie sichtbar."
+libraries.none,Keine Bibliotheken gefunden.
+libraries.missing,{name} (nicht gefunden)
+wishlist.title,Wunschliste
+wishlist.hint,"Die App zeigt einen Tab «Wunschliste» mit Seerr (ab Version 3.4.0). Die Anmeldung geschieht automatisch mit dem Serverkonto; es gibt keinen API-Schlüssel, und es wird keiner gespeichert oder gesendet. Weitere Felder des Blocks «seerr» aus früheren Versionen bleiben im JSON-Feld erhalten."
+wishlist.enabled,Wunschliste einschalten
+wishlist.enabled.hint,Aus: Die App zeigt keine Wunschliste. Standard: Aus.
+wishlist.address,Adresse von Seerr
+wishlist.address.example,https://wunsch.example.org
+wishlist.address.hint,"Mit http:// oder https://. Erreicht die App Jellyfin über https, muss auch diese Adresse https sein, sonst bleibt die Wunschliste aus. Hinter StealthPort die feste Einstiegsadresse eintragen, nicht die wechselnde Tunneladresse."
+wishlist.moderation,Wünsche freigeben (Moderation)
+wishlist.moderation.hint,Zeigt in der App die Moderation. Das Konto braucht zusätzlich das Recht in Seerr selbst. Standard: Aus.
+wishlist.error.address,"Die Adresse der Wunschliste muss mit http:// oder https:// beginnen, ohne Leerzeichen, Zugangsdaten oder Parameter (z. B. {example})."
+wishlist.error.no_address,"Die Wunschliste ist eingeschaltet, aber die Adresse von Seerr fehlt."
+settings.wishlist_tab,Wunschliste-Tab zeigen
+settings.wishlist_tab.hint,"Gilt, sobald die Wunschliste eingeschaltet ist. App-Standard: Ein."
+settings.group.look,Aussehen
+settings.episode_image,Bild bei Folgen
+settings.episode_image.hint,Welches Bild Folgen auf der Startseite zeigen: das der Serie oder das Standbild der Folge. App-Standard: Serie.
+settings.episode_image.series,Serie
+settings.episode_image.episode,Folge
+settings.detail_poster,Poster auf Detailseite
+settings.detail_poster.hint,Zeigt auf der Seite eines Films oder einer Serie zusätzlich das Poster. App-Standard: Aus.
+settings.libraries_hidden,Bibliotheken ausblenden
+settings.libraries_hidden.hint,"Diese Bibliotheken fehlen in der App in der Übersicht, in den Reihen der Startseite, bei den Genres und in der Suche. Titel, die man direkt öffnet, bleiben erreichbar. Kein Kinderschutz, nur Ordnung."
+settings.library_group,Gleiche Arten zusammenfassen
+settings.library_group.hint,"Ein: Alle Filmbibliotheken sind in der App eine Kachel, alle Serienbibliotheken eine. Gemischte Bibliotheken und eine Art mit nur einer Bibliothek bleiben einzeln, ausgeblendete zählen nicht mit. Die Reihen der Startseite bleiben je Bibliothek. App-Standard: Aus."
+settings.library_play_hidden,Bibliotheken ohne Abspielen
+settings.library_play_hidden.hint,Diese Bibliotheken zeigen in der App keine Knöpfe «Abspielen» und «Zufällig».
+settings.group.music,Titelmusik
+settings.theme_music_home,Auf der Startseite
+settings.theme_music_home.hint,"Spielt die Musik des gewählten Titels, nur am TV. App-Standard: Ein."
+settings.theme_music_detail,Auf der Detailseite
+settings.theme_music_detail.hint,"Spielt die Musik eines Films oder einer Serie, auf allen Geräten. App-Standard: Ein."
+settings.theme_music_volume,Lautstärke
+settings.theme_music_volume.hint,"0 bis 100, ganze Zahl. Gilt nur für die Titelmusik. App-Standard: 30."
+settings.group.help,Konto & Hilfe
+idle.title,Abmelden nach Inaktivität
+idle.hint,"So lange ohne Bedienung, dann meldet die App das Konto ab. App-Standard: Nie."
+idle.never,Nie
+home_rows.add,Reihe hinzufügen
+home_rows.template,Eingebaute Reihen als Vorlage übernehmen
+home_rows.template.confirm,Die Liste der Reihen wird durch die Vorlage ersetzt. Fortfahren?
+home_rows.empty,Keine Reihen. «Reihe hinzufügen» oder die Vorlage verwenden.
+home_rows.heading,{number}. {title}
+home_rows.untitled,(ohne Titel)
+home_rows.up,Hoch
+home_rows.down,Runter
+home_rows.delete,Löschen
+home_rows.title,Titel
+home_rows.kind,Art
+home_rows.kind.items,Bibliotheksabfrage
+home_rows.kind.next_up,Als Nächstes (Nächste Folgen)
+home_rows.kind.upcoming,Kommende Folgen (noch nicht erschienen)
+home_rows.kind.latest,Neueste hinzugefügt
+home_rows.kind.libraries,Bibliotheken (Kacheln)
+home_rows.library,Bibliothek
+home_rows.library.all,Alle Bibliotheken
+home_rows.library.each_movie,Je Filmbibliothek eine Reihe
+home_rows.library.each_series,Je Serienbibliothek eine Reihe
+home_rows.released_only,Nur erschienene
+home_rows.types,Typen
+home_rows.types.any,Alle
+library.group.movies,Filme
+library.group.series,Serien
+home_rows.types.episodes,Folgen
+home_rows.types.movies_episodes,Filme und Folgen
+home_rows.types.movies_series,Filme und Serien
+library.collections,Sammlungen
+home_rows.types.music,Musik
+home_rows.types.albums,Alben
+home_rows.sort,Sortierung
+home_rows.sort.default,Standard
+library.sort.added,Hinzugefügt
+library.sort.released,Erscheinungsdatum
+library.sort.name,Name
+home_rows.sort.played,Zuletzt gesehen
+library.sort.rating,Wertung
+home_rows.sort.random,Zufällig
+home_rows.order,Reihenfolge
+library.sort.descending,Absteigend
+library.sort.ascending,Aufsteigend
+home_rows.filter,Filter
+home_rows.filter.none,Keiner
+home_rows.filter.resumable,Angefangen (Weiterschauen)
+library.filter.unwatched,Ungesehen
+library.filter.favorite,Favoriten
+home_rows.limit,Höchstens (0 = App-Standard)
+home_rows.orientation,Darstellung
+home_rows.orientation.portrait,Hochformat (Poster)
+home_rows.orientation.landscape,Querformat
+home_rows.hint.title,"Bleibt der Titel leer, benennt die App die Reihe in ihrer Sprache. Für eine eigene Bibliotheksabfrage hat sie keinen Namen, dort braucht es einen Titel."
+home_rows.hint.template,"Die Vorlage setzt die Liste auf die Standardreihen zurück (Weiterschauen, Als Nächstes, Kürzlich erschienen und Neu je Film- und Serienbibliothek, Bibliotheken)."
+home_rows.hint.latest,"Bei «Neueste hinzugefügt» für Serienbibliotheken wird der Typ «Serien» nie gesendet. Jellyfin liefert dort Staffeln und Folgen, die Reihe bliebe leer."
+home_rows.hint.library,"«Je Filmbibliothek eine Reihe» und «Je Serienbibliothek eine Reihe» suchen die Bibliotheken beim Abruf nach Typ, es braucht keine feste Kennung. {token} im Titel steht dann für ihren Namen."
+home_rows.hint.limit,«Höchstens» ist bei «Kürzlich erschienen» die Anzahl Titel.
+home.continue,Weiterschauen
+home.next_up,Als Nächstes
+home.upcoming,Kommende Folgen
+home.latest,Neu in {library}
+home.released,Kürzlich erschienen in {library}
+home.libraries,Bibliotheken
+summary.nothing,Nichts vorgegeben
+summary.default#one,{count} Vorgabe
+summary.default#other,{count} Vorgaben
+summary.locked#one,{count} fest
+summary.locked#other,{count} fest
+summary.home_excluded#one,{count} Bibliothek ohne Reihen
+summary.home_excluded#other,{count} Bibliotheken ohne Reihen
+summary.built_in,Eingebaute Startseite
+summary.rows#one,{count} Reihe
+summary.rows#other,{count} Reihen
+summary.wishlist_on,Wunschliste ein
+summary.wishlist_off,Wunschliste aus
+summary.play_hidden#one,{count} Bibliothek ohne Abspielen
+summary.play_hidden#other,{count} Bibliotheken ohne Abspielen
+summary.hidden#one,{count} Bibliothek ausgeblendet
+summary.hidden#other,{count} Bibliotheken ausgeblendet
+summary.prerender_on,Bilder vorberechnen ein
+summary.prerender_off,Bilder vorberechnen aus
+summary.json#one,{count} JSON-Eintrag
+summary.json#other,{count} JSON-Einträge
+page.group.technical,Technisches
+prerender.title,Bilder vorberechnen
+prerender.hint,"Legt die Bildgrössen, die die App anfragt, im Bildcache des Servers an: neue Medien sofort, alle nachts (Aufgabe «{task}», Standard {time}). Nur Fehlendes oder Geändertes wird berechnet."
+prerender.parallel,Medien gleichzeitig
+prerender.parallel.hint,Höchstens {max} (die Hälfte der Prozessorkerne dieses Rechners). Standard: 1 (schonend).
+prerender.pause,Pause nach jedem Medium
+prerender.pause.hint,"Nach jedem berechneten Medium, 0 bis 10000. Standard: 200."
+prerender.task,StealthFin: Bilder vorberechnen
+prerender.task.text,"Berechnet die Bildgrössen, die die StealthFin-App anfragt, im Voraus, wo sie fehlen oder das Bild sich geändert hat."
+json.title,Weitere Einstellungen (JSON)
+json.hint,"Einstellungen, die das Formular nicht kennt (z. B. Werte früherer Versionen), in der Form {example}. Sie bleiben beim Speichern erhalten."
+json.error.syntax,Kein gültiges JSON: {reason}
+json.error.object,Muss ein JSON-Objekt sein.
+json.error.syntax_save,Das JSON-Feld in «Technisches» ist kein gültiges JSON.
+json.error.object_save,Das JSON-Feld in «Technisches» muss ein JSON-Objekt sein.
+json.error.block,Der Block «{name}» im JSON-Feld ist kein Objekt; das Formular kann ihn nicht ergänzen. Bitte dort anpassen oder entfernen.

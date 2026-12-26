@@ -81,7 +81,7 @@ public class PluginConfiguration : BasePluginConfiguration
 /// <summary>One row of the app's home, as set on the dashboard page.</summary>
 public class HomeRow
 {
-    /// <summary>The row's heading. Stock English titles ("Continue Watching") show in the app's language.</summary>
+    /// <summary>The row's heading. Empty: the app names the row in its own language, if it has a name for it.</summary>
     public string Title { get; set; } = string.Empty;
 
     /// <summary>
@@ -125,15 +125,16 @@ public class HomeRow
     /// <summary>
     /// The rows of a fresh install: Continue watching, Next up, recently
     /// released and newest per movie and series library, then the libraries.
+    /// Without titles: the app names them.
     /// </summary>
     public static HomeRow[] Defaults() =>
     [
-        new() { Title = "Weiterschauen", Kind = "items", ItemTypes = ["Movie", "Episode"], SortBy = "DatePlayed", Filter = "IsResumable", Orientation = "horizontal" },
-        new() { Title = "Als Nächstes", Kind = "nextUp", Orientation = "horizontal" },
-        new() { Title = "Kürzlich erschienen in {library}", Kind = "items", LibraryType = "movies", ItemTypes = ["Movie"], SortBy = "PremiereDate", ReleasedOnly = true },
-        new() { Title = "Kürzlich erschienen in {library}", Kind = "items", LibraryType = "tvshows", ItemTypes = ["Series"], SortBy = "PremiereDate", ReleasedOnly = true },
-        new() { Title = "Neueste in {library}", Kind = "latest", LibraryType = "movies", ItemTypes = ["Movie"] },
-        new() { Title = "Neueste in {library}", Kind = "latest", LibraryType = "tvshows" },
-        new() { Title = "Bibliotheken", Kind = "libraries", Orientation = "horizontal" },
+        new() { Kind = "items", ItemTypes = ["Movie", "Episode"], SortBy = "DatePlayed", Filter = "IsResumable", Orientation = "horizontal" },
+        new() { Kind = "nextUp", Orientation = "horizontal" },
+        new() { Kind = "items", LibraryType = "movies", ItemTypes = ["Movie"], SortBy = "PremiereDate", ReleasedOnly = true },
+        new() { Kind = "items", LibraryType = "tvshows", ItemTypes = ["Series"], SortBy = "PremiereDate", ReleasedOnly = true },
+        new() { Kind = "latest", LibraryType = "movies", ItemTypes = ["Movie"] },
+        new() { Kind = "latest", LibraryType = "tvshows" },
+        new() { Kind = "libraries", Orientation = "horizontal" },
     ];
 }

@@ -21,6 +21,8 @@
 
   <ItemGroup>
     <ProjectReference Include="../../Jellyfin.Plugin.StealthFin/Jellyfin.Plugin.StealthFin.csproj" />
+    <!-- Where TextsTests finds the files it checks. -->
+    <AssemblyMetadata Include="Repository" Value="$(MSBuildProjectDirectory)/../.." />
   </ItemGroup>
 
 </Project>

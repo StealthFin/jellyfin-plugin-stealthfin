@@ -306,12 +306,13 @@ public partial class StealthFinController : ControllerBase
             var expanded = perLibrary
                 ? libraries.Where(l => l.Type == type).Select(l => (Row: each, Lib: l.Id, Name: l.Name)).ToList()
                 : [(Row: each, Lib: each.LibraryId, Name: string.Empty)];
+            var title = string.IsNullOrWhiteSpace(each.Title) ? StockTitle(each, kind, perLibrary) : each.Title.Trim();
             foreach (var (row, libId, libName) in expanded)
             {
             var section = new JsonObject();
-            if (!string.IsNullOrWhiteSpace(row.Title))
+            if (title.Length > 0)
             {
-                section["title"] = row.Title.Trim();
+                section["title"] = title;
             }
 
             section["orientation"] = string.Equals(row.Orientation, "horizontal", StringComparison.OrdinalIgnoreCase)
@@ -319,7 +320,7 @@ public partial class StealthFinController : ControllerBase
                 : "vertical";
             if (perLibrary)
             {
-                section["title"] = (row.Title ?? string.Empty).Replace("{library}", libName, StringComparison.OrdinalIgnoreCase).Trim();
+                section["title"] = title.Replace("{library}", libName, StringComparison.OrdinalIgnoreCase).Trim();
             }
 
             var types = new JsonArray();
@@ -424,6 +425,29 @@ public partial class StealthFinController : ControllerBase
 
         return sections;
     }
+
+    /// <summary>
+    /// What goes out for a row without a title; empty if the app has no name for it. The app knows these words and
+    /// shows its own name for the row, in its language, just as without a title. Older apps show them as they are.
+    /// So they belong to the interface and are not translated.
+    /// </summary>
+    private static string StockTitle(HomeRow row, string kind, bool perLibrary) => kind switch
+    {
+        "nextup" => "Als Nächstes",
+        "upcoming" => "Kommende Folgen",
+        "libraries" => "Bibliotheken",
+        "latest" when perLibrary => "Neueste in {library}",
+        "items" when perLibrary && row.ReleasedOnly && IsNewestFirst(row) => "Kürzlich erschienen in {library}",
+        "items" when !perLibrary && string.IsNullOrWhiteSpace(row.LibraryId) && IsResumable(row) => "Weiterschauen",
+        _ => string.Empty,
+    };
+
+    private static bool IsNewestFirst(HomeRow row) =>
+        string.Equals(row.SortBy?.Trim(), "PremiereDate", StringComparison.OrdinalIgnoreCase)
+        && !string.Equals(row.SortOrder, "Ascending", StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsResumable(HomeRow row) =>
+        string.Equals(row.Filter?.Trim(), "IsResumable", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Sets <paramref name="key"/> to the non-empty, trimmed, distinct <paramref name="items"/>; nothing when there are none.</summary>
     internal static void AddList(JsonObject settings, string key, string[]? items, bool locked)

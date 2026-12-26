@@ -90,6 +90,10 @@ the app used before; the routes keep the same shape under `/StealthFin`.
   with the default rows. A fresh install sends these defaults (Continue
   watching, Next up, Latest and Recently released per movie and per series
   library, found by library type when the app asks, and the Libraries tiles).
+  A row without a title is named by the app, in its own language: the default rows are stored without
+  titles, and the page shows the name the app gives them. They still go out with the words earlier versions
+  stored («Weiterschauen», «Neueste in …»): the app knows them and shows its own name, older apps show them
+  as before. A title already stored stays as it is.
   With «Nicht vorgeben», nothing is sent and the app builds
   its own home; with «Fest» (default), the rows go out as the locked setting `home` (`{ sections: [...] }`). The old Streamyfin
   settings are not imported.
@@ -174,6 +178,34 @@ token's account. Answers are camelCase JSON.
 | GET/PUT | `/StealthFin/v1/settings/mine` | The account's own settings, for all its devices |
 | GET/PUT | `/StealthFin/v1/data/mine/{name}` | A text of the app for the account, for all its devices |
 | GET | `/StealthFin/config` | `{ "settings": … }`, for older apps |
+
+## Texts and languages
+
+Every text of the dashboard page and of the scheduled task has an ID and stands in `strings/`, by the same rules as in
+the app:
+
+- `strings/<language>.csv` holds the texts of one language, with the columns `id,text`. German (`de.csv`) is the base.
+- `strings/context.csv` explains every text for those who translate: `id,context,location,max_length,placeholders`,
+  in English. It does not go into the plugin.
+
+**Change a text:** edit its line in `strings/de.csv`. If its meaning changes, adjust `context.csv` too. A setting has the
+same name as in the app: change it in both.
+
+**Add a text:** add a line to both files and use the ID: `data-t="…"` in the markup of the page, `t('…', { name: value })`
+in its script (`h(…)` where it puts HTML together), `Texts.Get("…", language)` on the server. Whole sentences only, with
+named placeholders (`{name}`), each explained in the context. A text that counts has the forms `#one` and `#other` and the
+placeholder `count`. Texts hold no HTML: where a part is bold or code, an element with `data-p="name"` inside the element
+with `data-t` takes the place of the placeholder.
+
+**Add a language:** copy `strings/de.csv` to `strings/<tag>.csv` (`fr`, `pt-BR`), translate the texts and give plural texts
+the forms of the language (`#zero`, `#one`, `#two`, `#few`, `#many`, `#other`). Nothing else changes. Lines may be missing.
+
+The build puts all languages into the page, so it loads nothing more. The page takes the language the dashboard shows, the
+scheduled task the display language of the server. If the language or one text is missing, the German text is used; if
+that is missing too, the ID shows. Numbers, times and lists are written as usual in the language.
+
+`TextsTests` checks all of this: IDs, contexts, placeholders, plural forms, length, no sharp s in German, and no visible
+text in the page itself.
 
 ## Build and test
 
