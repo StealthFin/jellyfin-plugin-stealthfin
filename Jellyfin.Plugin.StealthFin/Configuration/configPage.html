@@ -583,7 +583,7 @@
         var extra = {};
         Object.keys(settings).forEach(function (k) {
           if (k === 'home') return; // the rows are set in the group «Startseite»
-          if (k === 'navigationBar' && shown(settings[k])) return; // the bar is set in the group «Aussehen»
+          if (k === 'navigationBar' && shown(settings[k])) return; // the bar is set in the group «Startseite»
           if (k === 'seerr') {
             var rest = seerrRest(settings[k]);
             if (rest !== undefined) extra[k] = rest;
