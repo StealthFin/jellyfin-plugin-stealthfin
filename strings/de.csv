@@ -95,7 +95,6 @@ settings.navigation_bar.hint,"Gilt für Handy und Tablet, hochkant: höchstens f
 nav.bar,In der Leiste
 nav.more,In «Mehr»
 nav.empty_bar,Kein Knopf. Die Leiste hat dann nur «Start» und «Mehr».
-nav.empty_more,Kein Knopf.
 nav.up,Hoch
 nav.down,Runter
 nav.up.label,{name} nach oben

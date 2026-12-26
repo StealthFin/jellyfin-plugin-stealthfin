@@ -147,11 +147,26 @@ public class NavigationBarTests
     }
 
     [Fact]
-    public void TheListOfAnAccountIsCleanedAndNullStaysNull()
+    public void AJsonListIsCleanedAndNullStaysNull()
     {
         var own = NavigationBar.Clean(JsonNode.Parse("[\"x\",\"downloads\",\"more\"]"));
         Assert.Equal(["downloads", "more", "search", "favorites", "library", "wishlist", "genres", "settings"], own!.Select(n => n!.GetValue<string>()));
         Assert.Null(NavigationBar.Clean(null));
+    }
+
+    [Theory]
+    [InlineData("{\"navigationBar\":{\"locked\":true,\"locked\":false,\"value\":[\"search\"]}}")]
+    [InlineData("{\"navigationBar\":{\"locked\":true,\"value\":[\"search\"],\"value\":[\"genres\"]}}")]
+    [InlineData("{\"navigationBar\":{\"locked\":true,\"value\":[\"\\ud800\"]}}")]
+    [InlineData("{\"navigationBar\":{\"locked\":\"\\ud800\",\"value\":[\"\\ud800\",\"search\"]}}")]
+    public void AnEntryThatCannotBeReadIsLeftOutAndOtherKeysStay(string json)
+    {
+        var settings = Settings(json);
+        settings["mergeNextUp"] = JsonNode.Parse("{\"locked\":false,\"value\":true}");
+        NavigationBar.CleanEntry(settings);
+        Assert.False(settings.ContainsKey("navigationBar"));
+        Assert.True(settings["mergeNextUp"]!["value"]!.GetValue<bool>());
+        _ = settings.ToJsonString();
     }
 
     [Fact]
@@ -171,13 +186,14 @@ public class NavigationBarTests
     }
 
     [Fact]
-    public void TheFormOffersItInTheGroupLookAsAThreeWayChoiceWithAllButtons()
+    public void TheFormOffersItInTheGroupHomeAfterTheRowsAsAThreeWayChoiceWithAllButtons()
     {
         var lines = PageLines();
-        var look = Array.FindIndex(lines, l => l.TrimStart().StartsWith("{\"id\":\"look\"", StringComparison.Ordinal));
+        var home = Array.FindIndex(lines, l => l.TrimStart().StartsWith("{\"id\":\"home\"", StringComparison.Ordinal));
+        var rows = Array.FindIndex(lines, l => l.Trim().StartsWith("\"homerows\"", StringComparison.Ordinal));
         var bar = Array.FindIndex(lines, l => l.Trim().StartsWith("\"navbar\"", StringComparison.Ordinal));
-        var theme = Array.FindIndex(lines, l => l.TrimStart().StartsWith("{\"id\":\"theme\"", StringComparison.Ordinal));
-        Assert.True(look >= 0 && look < bar && bar < theme, "in the group Aussehen");
+        var libs = Array.FindIndex(lines, l => l.Trim().StartsWith("\"libraries\"", StringComparison.Ordinal));
+        Assert.True(home >= 0 && home < rows && rows < bar && bar < libs, "in the group Startseite, after the home rows");
         var page = string.Join('\n', lines);
         Assert.Contains("modeSelect('SfNavMode', 'settings.navigation_bar', MODES)", page);
         Assert.Contains("var NAV_ITEMS = ['" + string.Join("', '", NavigationBar.Buttons) + "'];", page);

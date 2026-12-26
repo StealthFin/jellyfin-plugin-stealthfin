@@ -79,7 +79,8 @@ internal static class NavigationBar
 
     /// <summary>
     /// Cleans the list in the entry <c>{ locked, value }</c> of <paramref name="settings"/>. An entry without a
-    /// value counts as not set and is taken out, so the app keeps its own bar.
+    /// value, or one that cannot be read (a double key, a broken text), counts as not set and is taken out, so the
+    /// app keeps its own bar. Other keys are not touched.
     /// </summary>
     public static void CleanEntry(JsonObject settings)
     {
@@ -88,17 +89,20 @@ internal static class NavigationBar
             return;
         }
 
-        if (settings[Key] is JsonObject entry && Clean(entry["value"]) is JsonArray list)
+        try
         {
-            entry["value"] = list;
-            if (entry["locked"] is not JsonValue locked || !locked.TryGetValue<bool>(out _))
+            if (settings[Key] is JsonObject entry && Clean(entry["value"]) is JsonArray list)
             {
-                entry["locked"] = true;
+                var locked = entry["locked"] is JsonValue l && l.TryGetValue<bool>(out var b) ? b : true;
+                settings[Key] = new JsonObject { ["locked"] = locked, ["value"] = list };
+                return;
             }
         }
-        else
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
         {
-            settings.Remove(Key);
+            // A double key in the entry or a lone surrogate in a text: not usable, like no value.
         }
+
+        settings.Remove(Key);
     }
 }

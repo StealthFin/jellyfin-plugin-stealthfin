@@ -185,12 +185,6 @@ public partial class StealthFinController : ControllerBase
             all[pair.Key] = pair.Value?.DeepClone();
         }
 
-        // The account's own bar, if the app keeps it as a plain list: cleaned like the one of the plugin.
-        if (all[NavigationBar.Key] is JsonArray)
-        {
-            all[NavigationBar.Key] = NavigationBar.Clean(all[NavigationBar.Key]);
-        }
-
         return all;
     }
 

@@ -138,9 +138,6 @@ curl -sf -X PUT $BASE/StealthFin/v1/settings/mine "${U[@]}" -H "$H" -d '{"values
   py 'assert d["values"]["subtitleSize"]==1.5 and d["values"]["libraryOptions"]=={"display":"row"}, d' || fail "own settings write"
 curl -sf -X PUT $BASE/StealthFin/v1/settings/mine "${U[@]}" -H "$H" -d '{"values":{"subtitleSize":2},"remove":["skipIntro"]}' >/dev/null
 get /StealthFin/v1/settings/mine "${U[@]}" | py 'assert d["values"]=={"subtitleSize":2,"libraryOptions":{"display":"row"}}, d' || fail "own settings merge and remove"
-curl -sf -X PUT $BASE/StealthFin/v1/settings/mine "${U[@]}" -H "$H" -d '{"values":{"navigationBar":["search","x","favorites","library","downloads","more"]}}' >/dev/null
-get /StealthFin/v1/settings/mine "${U[@]}" | py 'assert d["values"]["navigationBar"]==["search","favorites","library","more","downloads","wishlist","genres","settings"], d' || fail "own bar not cleaned"
-curl -sf -X PUT $BASE/StealthFin/v1/settings/mine "${U[@]}" -H "$H" -d '{"values":{},"remove":["navigationBar"]}' >/dev/null
 get /StealthFin/v1/settings/mine "${A[@]}" | py 'assert d=={"values":{}}, d' || fail "own settings leak to another account"
 [ "$(code -X PUT $BASE/StealthFin/v1/settings/mine "${U[@]}" -H "$H" -d '{"values":{"seerrApiKey":"x"}}')" = 400 ] || fail "a credential is stored"
 [ "$(code -X PUT $BASE/StealthFin/v1/settings/mine "${U[@]}" -H "$H" -d '{"values":{"bad key":1}}')" = 400 ] || fail "a bad key is stored"

@@ -251,6 +251,7 @@
             ["mergeNextUp", "settings.merge_next_up", "bool", null, null, "settings.merge_next_up.hint", ""],
             ["homeHideWatched", "settings.hide_watched", "bool", null, null, "settings.hide_watched.hint", ""],
             "homerows",
+            "navbar",
             "libraries"
           ]},
           {"title":"wishlist.title","hint":"wishlist.hint","items":[
@@ -264,8 +265,7 @@
             ["detailPoster", "settings.detail_poster", "bool", null, null, "settings.detail_poster.hint", ""],
             "hiddenlibs",
             ["libraryGroup", "settings.library_group", "bool", null, null, "settings.library_group.hint", ""],
-            "playlibs",
-            "navbar"
+            "playlibs"
           ]}
         ]},
         {"id":"theme","title":"settings.group.music","groups":[
@@ -403,7 +403,7 @@
           page.querySelector('#' + idOf(f[0]) + '_m').addEventListener('change', function () { syncDisabled(f); });
         });
         page.querySelector('#SfHomeBuiltIn').addEventListener('change', syncHome);
-        page.querySelector('#SfNavMode').addEventListener('change', renderNav);
+        page.querySelector('#SfNavMode').addEventListener('change', function () { renderNav(); });
         page.querySelector('#SfNavBar').addEventListener('click', navEvent);
         page.querySelector('#SfNavMore').addEventListener('click', navEvent);
         renderNav();
@@ -453,6 +453,11 @@
             else if (m && m.value === 'locked') l++;
           });
         });
+        if (c.id === 'home') {
+          var nm = page.querySelector('#SfNavMode').value;
+          if (nm === 'default') d++;
+          else if (nm === 'locked') l++;
+        }
         if (d) parts.push(t('summary.default', { count: d }));
         if (l) parts.push(t('summary.locked', { count: l }));
         if (c.id === 'home') {
@@ -693,7 +698,7 @@
       }
       function navList() { return navBar.concat(['more'], navMore); }
       function fillNav(entry) {
-        var has = hasValue(entry) && Array.isArray(entry.value);
+        var has = hasValue(entry);
         var split = navSplit(has ? entry.value : null);
         navBar = split.bar;
         navMore = split.more;
@@ -703,18 +708,18 @@
       // focus: [id, action] that keeps the focus after the redraw.
       function renderNav(focus) {
         var off = page.querySelector('#SfNavMode').value === 'app';
-        function items(list, inBar) {
-          if (!list.length) return '<li><span class="sf-hint">' + h(inBar ? 'nav.empty_bar' : 'nav.empty_more') + '</span></li>';
+        function items(list) {
+          if (!list.length) return '<li><span class="sf-hint">' + h('nav.empty_bar') + '</span></li>';
           return list.map(function (id, i) {
             var name = t(NAV_NAMES[id]);
-            var first = inBar && i === 0, last = !inBar && i === list.length - 1;
+            var first = list === navBar && i === 0, last = list === navMore && i === list.length - 1;
             return '<li><span>' + esc(name) + '</span>' +
               '<button type="button" class="sf-hbtn" data-nav="' + id + '" data-act="up" aria-label="' + h('nav.up.label', { name: name }) + '"' + (off || first ? ' disabled' : '') + '>' + h('nav.up') + '</button>' +
               '<button type="button" class="sf-hbtn" data-nav="' + id + '" data-act="down" aria-label="' + h('nav.down.label', { name: name }) + '"' + (off || last ? ' disabled' : '') + '>' + h('nav.down') + '</button></li>';
           }).join('');
         }
-        page.querySelector('#SfNavBar').innerHTML = items(navBar, true);
-        page.querySelector('#SfNavMore').innerHTML = items(navMore, false);
+        page.querySelector('#SfNavBar').innerHTML = items(navBar);
+        page.querySelector('#SfNavMore').innerHTML = items(navMore);
         if (focus) {
           var btn = page.querySelector('[data-nav="' + focus[0] + '"][data-act="' + focus[1] + '"]');
           if (!btn || btn.disabled) btn = page.querySelector('[data-nav="' + focus[0] + '"][data-act="' + (focus[1] === 'up' ? 'down' : 'up') + '"]');
