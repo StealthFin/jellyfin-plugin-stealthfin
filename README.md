@@ -86,7 +86,7 @@ the app used before; the routes keep the same shape under `/StealthFin`.
   cannot be read at all: left out). The
   page has two lists, «In der Leiste» and «In Mehr», with *Hoch* and *Runter* buttons (keyboard works); a full bar
   sends its last button to «Mehr» when another comes in. Needs an app from the version with the settable bar
-  (0.271.0); older apps ignore the key. Served like the other settings; no stored key or
+  (0.272.0); older apps ignore the key. Served like the other settings; no stored key or
   route changed.
 - **Group libraries of the same kind (0.27.0):** app setting `libraryGroup` (`true`: all movie libraries
   are one tile in the app and all series libraries another; libraries of both kinds, a kind with only
