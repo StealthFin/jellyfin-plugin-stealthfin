@@ -44,6 +44,13 @@ public class PluginConfiguration : BasePluginConfiguration
     public bool HiddenLibrariesLocked { get; set; } = true;
 
     /// <summary>
+    /// Ids of the films and episodes the app's device check plays, in order, at
+    /// most 30 (see <c>DeviceCheckFilms</c>). Empty (the default): each device
+    /// looks for films itself. Cleaned when it is read, not when it is stored.
+    /// </summary>
+    public string[] DeviceCheckFilms { get; set; } = [];
+
+    /// <summary>
     /// True: the app shows its built-in home and the rows are not sent.
     /// False (the default): the app's home is made of <see cref="HomeRows"/>.
     /// </summary>

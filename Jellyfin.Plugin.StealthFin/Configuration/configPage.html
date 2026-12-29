@@ -81,6 +81,16 @@
     #StealthFinConfigPage .sf-nav li span { flex: 1; }
     #StealthFinConfigPage .sf-hactions { display: flex; gap: .6em; flex-wrap: wrap; padding: .8em 0; }
 
+    /* Titles of the device check */
+    #StealthFinConfigPage .sf-dsrow { display: flex; gap: .5em; align-items: center; margin-top: .3em; }
+    #StealthFinConfigPage .sf-dsrow input { flex: 1 1 auto; min-width: 0; }
+    #StealthFinConfigPage .sf-dlist { list-style: none; margin: .4em 0 0; padding: 0; }
+    #StealthFinConfigPage .sf-dlist li { display: flex; gap: .5em; align-items: center; border-bottom: 1px solid var(--sf-line); padding: .5em 0; }
+    #StealthFinConfigPage .sf-dmain { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+    #StealthFinConfigPage .sf-dname { font-weight: 600; }
+    #StealthFinConfigPage .sf-dmiss .sf-dname { color: var(--sf-error); }
+    #StealthFinConfigPage .sf-dstat { margin: .4em 0; min-height: 1.2em; }
+
     #StealthFinConfigPage .sf-save { position: sticky; bottom: 0; z-index: 5; margin-top: 1.2em; padding: .7em; background: var(--sf-card); border: 1px solid var(--sf-line); border-radius: 8px; box-shadow: 0 -6px 14px rgba(0,0,0,.2); }
     #StealthFinConfigPage .sf-save button:disabled { opacity: .5; }
     #StealthFinConfigPage .sf-save .sf-err { margin-bottom: .5em; }
@@ -115,6 +125,25 @@
       <form id="StealthFinConfigForm" novalidate>
         <div class="sf-tools"><button type="button" class="sf-hbtn" id="SfAllBtn"></button></div>
         <div id="SfGroups"></div>
+
+        <div class="sf-sec" data-sec="devcheck">
+          <h3 class="sf-sech"><button type="button" class="sf-toggle" aria-expanded="false" aria-controls="sfb_devcheck"><span class="sf-tname" data-t="devcheck.title"></span><span class="sf-tsum" id="sfsum_devcheck"></span><span class="sf-chev" aria-hidden="true"></span></button></h3>
+          <div class="sf-secbody" id="sfb_devcheck" hidden>
+            <p class="sf-ghint" data-t="devcheck.hint"></p>
+            <div class="sf-body">
+              <label class="sf-label" for="SfDcSearch" data-t="devcheck.search"></label>
+              <div class="sf-dsrow"><input class="sf-in" type="search" id="SfDcSearch" autocomplete="off" /><button type="button" class="sf-hbtn" id="SfDcFind" data-t="devcheck.find"></button></div>
+              <div class="sf-hint sf-dstat" id="SfDcStatus" role="status"></div>
+              <ul class="sf-dlist" id="SfDcHits" aria-live="polite"></ul>
+            </div>
+            <h4 class="sf-gtitle" data-t="devcheck.list"></h4>
+            <div class="sf-body">
+              <div class="sf-hint sf-dstat" id="SfDcListStatus" role="status"></div>
+              <ol class="sf-dlist" id="SfDcList"></ol>
+              <div class="sf-hint sf-dstat" id="SfDcGaps"></div>
+            </div>
+          </div>
+        </div>
 
         <div class="sf-sec" data-sec="plugin">
           <h3 class="sf-sech"><button type="button" class="sf-toggle" aria-expanded="false" aria-controls="sfb_plugin"><span class="sf-tname" data-t="page.group.technical"></span><span class="sf-tsum" id="sfsum_plugin"></span><span class="sf-chev" aria-hidden="true"></span></button></h3>
@@ -407,6 +436,7 @@
         page.querySelector('#SfNavBar').addEventListener('click', navEvent);
         page.querySelector('#SfNavMore').addEventListener('click', navEvent);
         renderNav();
+        renderDc();
         LIBLISTS.forEach(function (l) { page.querySelector(l.mode).addEventListener('change', syncLibs); });
         var rowsBox = page.querySelector('#SfHomeRows');
         rowsBox.addEventListener('click', homeEvent);
@@ -751,6 +781,242 @@
         renderNav([id, act]);
       }
 
+      // ---- Titles of the device check ---------------------------------------
+      // The ids of films and episodes in the order they are played, at most 30. A title comes from the search of the
+      // server (the same one this page is signed in to) and is only ever put into the page as text, never as HTML.
+      var DC_MOST = 30;
+      var DC_FIELDS = 'MediaStreams,MediaSources';
+      var DC_RANGES = { SDR: 'devcheck.range.sdr', HDR10: 'devcheck.range.hdr10', HDR10Plus: 'devcheck.range.hdr10plus', HLG: 'devcheck.range.hlg' };
+      // The common formats: [key, ID of a text or '', name that is no text]. A key is what dcDescribe() finds in a title.
+      var DC_COMMON = [
+        ['r:SDR', 'devcheck.range.sdr', ''], ['r:HDR10', 'devcheck.range.hdr10', ''], ['r:HDR10Plus', 'devcheck.range.hdr10plus', ''],
+        ['r:HLG', 'devcheck.range.hlg', ''], ['r:DV', 'devcheck.range.dv', ''],
+        ['c:H264', '', 'H264'], ['c:HEVC', '', 'HEVC'], ['c:AV1', '', 'AV1'], ['c:VP9', '', 'VP9'],
+        ['a:AAC', '', 'AAC'], ['a:AC3', '', 'AC3'], ['a:EAC3', '', 'EAC3'], ['a:TRUEHD', '', 'TRUEHD'], ['a:DTS', '', 'DTS'],
+        ['a:DTSHDMA', 'devcheck.audio.dtshdma', ''], ['a:ATMOS', 'devcheck.audio.atmos', '']
+      ];
+      var dcList = [];          // { id, state: loading | ok | missing | unread, info }
+      var dcHits = [];          // { id, info }
+      var dcSearchState = '';   // '' | busy | done | failed
+      var dcSearchToken = 0;
+      var dcLoadToken = 0;
+
+      function dcId(raw) { return String(raw == null ? '' : raw).replace(/-/g, '').toLowerCase(); }
+      // Same rules as the server: no ids, the empty id and repeats go, then at most 30 stay.
+      function dcClean(raw) {
+        var out = [];
+        (Array.isArray(raw) ? raw : []).forEach(function (x) {
+          var id = dcId(typeof x === 'string' ? x.trim() : x);
+          if (out.length < DC_MOST && /^[0-9a-f]{32}$/.test(id) && !/^0+$/.test(id) && out.indexOf(id) < 0) out.push(id);
+        });
+        return out;
+      }
+      function dcRange(video) {
+        var type = typeof video.VideoRangeType === 'string' ? video.VideoRangeType : '';
+        if (Object.prototype.hasOwnProperty.call(DC_RANGES, type)) return { key: type, label: t(DC_RANGES[type]) };
+        if (type.indexOf('DOVI') === 0 && type !== 'DOVIInvalid') {
+          var profile = video.DvProfile == null ? '' : String(video.DvProfile);
+          return { key: 'DV', label: profile ? t('devcheck.range.dv_profile', { profile: profile }) : t('devcheck.range.dv') };
+        }
+        return null;
+      }
+      // What a title can check: picture and sound formats (as names), and their keys for the list of gaps.
+      function dcDescribe(item) {
+        var streams = item.MediaStreams || ((item.MediaSources || [])[0] || {}).MediaStreams || [];
+        var picture = [], sound = [], keys = {};
+        function add(list, key, label) { if (!keys[key]) { keys[key] = true; list.push(label); } }
+        var video = streams.filter(function (s) { return s.Type === 'Video'; })[0];
+        if (video) {
+          var range = dcRange(video);
+          if (range) add(picture, 'r:' + range.key, range.label);
+          if (video.Codec) add(picture, 'c:' + String(video.Codec).toUpperCase().replace(/[^A-Z0-9]/g, ''), String(video.Codec).toUpperCase());
+        }
+        streams.forEach(function (s) {
+          if (s.Type !== 'Audio' || !s.Codec) return;
+          var label = String(s.Codec).toUpperCase();
+          var profile = String(s.Profile || '').toUpperCase();
+          if (label === 'DTS' && /^DTS-?HD/.test(profile)) label = profile;
+          add(sound, 'a:' + label.replace(/[^A-Z0-9]/g, ''), label);
+          if (s.AudioSpatialFormat === 'DolbyAtmos') add(sound, 'a:ATMOS', t('devcheck.audio.atmos'));
+          if (s.AudioSpatialFormat === 'DTSX') add(sound, 'a:DTSX', t('devcheck.audio.dtsx'));
+        });
+        return { picture: picture, sound: sound, keys: keys };
+      }
+      // Name, the line below it (year, series and place) and what the title can check.
+      function dcInfo(item) {
+        var parts = [];
+        if (item.ProductionYear) parts.push(String(item.ProductionYear));
+        if (item.Type === 'Episode') {
+          var series = item.SeriesName || '';
+          var season = item.ParentIndexNumber == null ? '?' : String(item.ParentIndexNumber);
+          var number = item.IndexNumber == null ? '?' : String(item.IndexNumber);
+          parts.push(t('devcheck.episode', { series: series, season: season, number: number }));
+        }
+        var found = dcDescribe(item);
+        return { name: String(item.Name || '?'), sub: parts.join(' \u00B7 '), picture: found.picture, sound: found.sound, keys: found.keys };
+      }
+      function dcName(entry) {
+        if (entry.state === 'ok') return entry.info.name;
+        return t(entry.state === 'missing' ? 'devcheck.missing' : entry.state === 'unread' ? 'devcheck.unread' : 'devcheck.loading');
+      }
+      function dcEl(tag, cls, text) {
+        var el = document.createElement(tag);
+        if (cls) el.className = cls;
+        if (text !== undefined) el.textContent = text;
+        return el;
+      }
+      // text and label are texts already: the label names the title for screen readers.
+      function dcButton(text, label, id, act, off) {
+        var b = dcEl('button', 'sf-hbtn', text);
+        b.type = 'button';
+        b.setAttribute('aria-label', label);
+        b.setAttribute('data-dc', id);
+        b.setAttribute('data-act', act);
+        if (off) b.disabled = true;
+        return b;
+      }
+      // The text of a title: name, the line below it, what it checks. All as text.
+      function dcMain(name, info) {
+        var main = dcEl('div', 'sf-dmain');
+        main.appendChild(dcEl('div', 'sf-dname', name));
+        if (info) {
+          if (info.sub) main.appendChild(dcEl('div', 'sf-hint', info.sub));
+          var picture = info.picture.length ? listOf(info.picture) : '';
+          var sound = info.sound.length ? listOf(info.sound) : '';
+          if (picture) main.appendChild(dcEl('div', 'sf-hint', t('devcheck.cover.picture', { formats: picture })));
+          if (sound) main.appendChild(dcEl('div', 'sf-hint', t('devcheck.cover.sound', { formats: sound })));
+          if (!picture && !sound) main.appendChild(dcEl('div', 'sf-hint', t('devcheck.cover.none')));
+        }
+        return main;
+      }
+      function dcGaps() {
+        if (!dcList.length || dcList.some(function (e) { return e.state === 'loading' || e.state === 'unread'; })) return '';
+        var covered = {};
+        dcList.forEach(function (e) { if (e.state === 'ok') Object.keys(e.info.keys).forEach(function (k) { covered[k] = true; }); });
+        var lacking = DC_COMMON.filter(function (c) { return !covered[c[0]]; }).map(function (c) { return c[1] ? t(c[1]) : c[2]; });
+        if (!lacking.length) return t('devcheck.gaps_none');
+        var formats = listOf(lacking);
+        return t('devcheck.gaps', { formats: formats });
+      }
+      // focus: ['add'] goes to the next «Hinzufügen», [id, act] stays on that button of the list, ['at', index] on the remove button there.
+      function renderDc(focus) {
+        var inList = {};
+        dcList.forEach(function (e) { inList[e.id] = true; });
+        var full = dcList.length >= DC_MOST;
+
+        var hits = page.querySelector('#SfDcHits');
+        hits.replaceChildren();
+        dcHits.forEach(function (hit) {
+          var li = dcEl('li');
+          li.appendChild(dcMain(hit.info.name, hit.info));
+          if (inList[hit.id]) li.appendChild(dcEl('span', 'sf-hint', t('devcheck.in_list')));
+          else li.appendChild(dcButton(t('devcheck.add'), t('devcheck.add.label', { name: hit.info.name }), hit.id, 'add', full));
+          hits.appendChild(li);
+        });
+        var status = [];
+        if (dcSearchState === 'busy') status.push(t('devcheck.searching'));
+        else if (dcSearchState === 'failed') status.push(t('devcheck.search_failed'));
+        else if (dcSearchState === 'done') status.push(dcHits.length ? t('devcheck.found', { count: dcHits.length }) : t('devcheck.no_hits'));
+        if (full) status.push(t('devcheck.full', { count: DC_MOST }));
+        page.querySelector('#SfDcStatus').textContent = status.join(' ');
+
+        var list = page.querySelector('#SfDcList');
+        list.replaceChildren();
+        dcList.forEach(function (e, i) {
+          var name = dcName(e);
+          var li = dcEl('li', e.state === 'missing' ? 'sf-dmiss' : '');
+          var main = dcMain(name, e.state === 'ok' ? e.info : null);
+          if (e.state === 'missing') main.appendChild(dcEl('div', 'sf-hint', t('devcheck.missing.hint')));
+          li.appendChild(main);
+          li.appendChild(dcButton(t('devcheck.up'), t('devcheck.up.label', { name: name }), e.id, 'up', i === 0));
+          li.appendChild(dcButton(t('devcheck.down'), t('devcheck.down.label', { name: name }), e.id, 'down', i === dcList.length - 1));
+          li.appendChild(dcButton(t('devcheck.remove'), t('devcheck.remove.label', { name: name }), e.id, 'remove', false));
+          list.appendChild(li);
+        });
+        var unread = dcList.some(function (e) { return e.state === 'unread'; });
+        page.querySelector('#SfDcListStatus').textContent = !dcList.length ? t('devcheck.empty') : unread ? t('devcheck.load_failed') : '';
+        page.querySelector('#SfDcGaps').textContent = dcGaps();
+        page.querySelector('#sfsum_devcheck').textContent = dcList.length ? t('devcheck.summary', { count: dcList.length }) : t('devcheck.summary_empty');
+
+        if (focus) {
+          var btn = null;
+          if (focus[0] === 'add') btn = page.querySelector('#SfDcHits button[data-act="add"]:not([disabled])');
+          else if (focus[0] === 'at') btn = page.querySelectorAll('#SfDcList button[data-act="remove"]')[Math.min(focus[1], dcList.length - 1)];
+          else {
+            btn = page.querySelector('#SfDcList [data-dc="' + focus[0] + '"][data-act="' + focus[1] + '"]');
+            if (!btn || btn.disabled) btn = page.querySelector('#SfDcList [data-dc="' + focus[0] + '"][data-act="' + (focus[1] === 'up' ? 'down' : 'up') + '"]');
+          }
+          if (!btn || btn.disabled) btn = page.querySelector('#SfDcSearch');
+          if (btn) btn.focus();
+        }
+      }
+      // Asks the server for the titles of the list that are not known yet.
+      function dcLoad() {
+        var wanted = dcList.filter(function (e) { return e.state === 'loading'; }).map(function (e) { return e.id; });
+        var token = ++dcLoadToken;
+        renderDc();
+        if (!wanted.length) return;
+        ApiClient.getJSON(ApiClient.getUrl('Items', { ids: wanted.join(','), userId: ApiClient.getCurrentUserId(), fields: DC_FIELDS })).then(function (r) {
+          if (token !== dcLoadToken) return;
+          var byId = {};
+          ((r && r.Items) || []).forEach(function (item) { byId[dcId(item.Id)] = item; });
+          dcList.forEach(function (e) {
+            if (e.state !== 'loading') return;
+            e.state = byId[e.id] ? 'ok' : 'missing';
+            if (byId[e.id]) e.info = dcInfo(byId[e.id]);
+          });
+          renderDc();
+        }, function () {
+          if (token !== dcLoadToken) return;
+          dcList.forEach(function (e) { if (e.state === 'loading') e.state = 'unread'; });
+          renderDc();
+        });
+      }
+      function dcSearch() {
+        var q = page.querySelector('#SfDcSearch').value.trim();
+        if (!q) return;
+        var token = ++dcSearchToken;
+        dcSearchState = 'busy';
+        dcHits = [];
+        renderDc();
+        ApiClient.getJSON(ApiClient.getUrl('Items', { searchTerm: q, includeItemTypes: 'Movie,Episode', recursive: true, limit: 20, userId: ApiClient.getCurrentUserId(), fields: DC_FIELDS })).then(function (r) {
+          if (token !== dcSearchToken) return;
+          dcHits = ((r && r.Items) || []).filter(function (item) { return item.Id; }).map(function (item) { return { id: dcId(item.Id), info: dcInfo(item) }; });
+          dcSearchState = 'done';
+          renderDc();
+        }, function () {
+          if (token !== dcSearchToken) return;
+          dcHits = [];
+          dcSearchState = 'failed';
+          renderDc();
+        });
+      }
+      function dcEvent(e) {
+        var el = e.target.closest ? e.target.closest('button[data-dc]') : null;
+        if (!el || el.disabled) return;
+        var id = el.getAttribute('data-dc'), act = el.getAttribute('data-act');
+        var ids = dcList.map(function (x) { return x.id; });
+        var at = ids.indexOf(id);
+        if (act === 'add') {
+          var hit = dcHits.filter(function (x) { return x.id === id; })[0];
+          if (at < 0 && hit && dcList.length < DC_MOST) dcList.push({ id: id, state: 'ok', info: hit.info });
+          renderDc(['add']);
+          return;
+        }
+        if (at < 0) return;
+        if (act === 'remove') {
+          dcList.splice(at, 1);
+          renderDc(['at', at]);
+          return;
+        }
+        var to = act === 'up' ? at - 1 : at + 1;
+        if (to < 0 || to >= dcList.length) return;
+        var moved = dcList[at];
+        dcList[at] = dcList[to];
+        dcList[to] = moved;
+        renderDc([id, act]);
+      }
+
       // ---- Home rows --------------------------------------------------------
       var homeRows = [];
       var LIBRARY = '{library}'; // in the title of a row: stands for the name of its library
@@ -890,6 +1156,11 @@
           syncHome();
           homeRows = (config.HomeRows && config.HomeRows.length ? config.HomeRows : templateRows()).map(function (r) { return JSON.parse(JSON.stringify(r)); });
           renderHome();
+          dcList = dcClean(config.DeviceCheckFilms).map(function (id) { return { id: id, state: 'loading' }; });
+          dcHits = [];
+          dcSearchState = '';
+          page.querySelector('#SfDcSearch').value = '';
+          dcLoad();
           ApiClient.getJSON(ApiClient.getUrl('Library/VirtualFolders')).then(function (folders) {
             libraryNames = (folders || []).map(function (f) { return f.Name; }).filter(Boolean);
             libInfos = (folders || []).filter(function (f) { return f.Name && f.ItemId; }).map(function (f) { return { id: f.ItemId, name: f.Name, type: (f.CollectionType || '').toLowerCase() }; });
@@ -934,6 +1205,13 @@
         }
         syncAllBtn();
       });
+      // The elements of the device check stay between visits, so these are set once.
+      page.querySelector('#SfDcFind').addEventListener('click', dcSearch);
+      page.querySelector('#SfDcSearch').addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); dcSearch(); }
+      });
+      page.querySelector('#SfDcHits').addEventListener('click', dcEvent);
+      page.querySelector('#SfDcList').addEventListener('click', dcEvent);
       page.querySelector('#SfLegendBtn').addEventListener('click', function () { setOpen(this, this.getAttribute('aria-expanded') !== 'true'); });
       // The headers follow every change at once.
       ['input', 'change', 'click'].forEach(function (ev) { form.addEventListener(ev, updateSummaries); });
@@ -963,6 +1241,7 @@
           });
           config.HomeUseBuiltIn = page.querySelector('#SfHomeBuiltIn').value === 'true';
           config.HomeRows = readHomeRows();
+          config.DeviceCheckFilms = dcList.map(function (e) { return e.id; });
           config.PrerenderEnabled = page.querySelector('#PrerenderEnabled').value === 'true';
           config.PrerenderParallelism = Math.min(Math.max(1, Math.floor((navigator.hardwareConcurrency || 2) / 2)), Math.max(1, parseInt(page.querySelector('#PrerenderParallelism').value, 10) || 1));
           var delayMs = parseInt(page.querySelector('#PrerenderDelayMs').value, 10);

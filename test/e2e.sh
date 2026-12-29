@@ -129,6 +129,7 @@ grep -q 'id="SfVersion"' <<<"$PAGE" || fail "settings page has no place for the 
 grep -q '"mergeNextUp"' <<<"$PAGE" || fail "settings page lacks mergeNextUp"
 grep -q '"libraryGroup"' <<<"$PAGE" || fail "settings page lacks libraryGroup"
 grep -q 'SfNavMode' <<<"$PAGE" || fail "settings page lacks the bar"
+grep -q 'SfDcSearch' <<<"$PAGE" || fail "settings page lacks the titles for the device check"
 pass "plugin image; sidebar entry"
 
 # --- The account's own settings, for all its devices ---------------------------
@@ -328,6 +329,25 @@ done
 get "$RANGES?parentId=$LSECRETSHOWS" "${A[@]}" | py 'assert d["items"]==[], d' || fail "ranges after a series was removed"
 curl -s -o /dev/null -D - "$BASE$RANGES?parentId=$LHDR" "${U[@]}" | grep -i '^server-timing' | sed 's/^/     /'
 pass "video ranges: kinds, own libraries and age limit only, no names or paths, changes show"
+
+# --- Titles for the device check ------------------------------------------------
+CHECK=/StealthFin/v1/check/films
+[ "$(code $BASE$CHECK)" = 401 ] || fail "check films without token"
+get $CHECK "${U[@]}" | py 'assert d=={"films":[]}, d' || fail "check films: an empty list is not an empty answer"
+# Ids that are no title (invalid, empty, unknown, double) give an empty answer, not an error.
+echo "$CONF" | python3 -c "import json,sys;c=json.load(sys.stdin);c['DeviceCheckFilms']=['nonsense','','00000000000000000000000000000000','0123456789abcdef0123456789abcdef','0123456789ABCDEF0123456789ABCDEF'];print(json.dumps(c))" |
+  curl -sf -X POST $BASE/Plugins/$PID/Configuration -H "$H" "${A[@]}" -d @- >/dev/null
+get $CHECK "${U[@]}" | py 'assert d=={"films":[]}, d' || fail "check films: unknown ids are served"
+# A real list: the order stays, a double, an unknown id, a series and what the viewer may not see (another library,
+# above the age limit) are left out; the admin sees all films.
+NAMES=$(names)
+CHECKIDS=$(echo "$NAMES" | py 'n={v:k for k,v in d.items()};print(json.dumps([n["Plain"],n["Hidden"],n["Adult"],"0123456789abcdef0123456789abcdef",n["Plain"].upper(),n["Ten"],n["Show"]]))')
+echo "$CONF" | python3 -c "import json,sys;c=json.load(sys.stdin);c['DeviceCheckFilms']=json.loads(sys.argv[1]);print(json.dumps(c))" "$CHECKIDS" |
+  curl -sf -X POST $BASE/Plugins/$PID/Configuration -H "$H" "${A[@]}" -d @- >/dev/null
+get $CHECK "${U[@]}" | NAMES="$NAMES" py 'import os;n={v:k for k,v in json.loads(os.environ["NAMES"]).items()};assert d=={"films":[n["Plain"],n["Ten"]]}, d' || fail "check films of the viewer"
+get $CHECK "${A[@]}" | NAMES="$NAMES" py 'import os;n={v:k for k,v in json.loads(os.environ["NAMES"]).items()};assert d=={"films":[n["Plain"],n["Hidden"],n["Adult"],n["Ten"]]}, d' || fail "check films of the admin"
+echo "$CONF" | curl -sf -X POST $BASE/Plugins/$PID/Configuration -H "$H" "${A[@]}" -d @- >/dev/null
+pass "check films: not without token, an empty or unusable list gives an empty answer, only titles the account may see"
 
 # --- Account deleted ----------------------------------------------------------
 [ -f "$DATA/${VIEWERID//-/}.packages.json" ] || fail "app data is not in a file of its own"

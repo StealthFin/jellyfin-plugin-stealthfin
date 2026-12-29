@@ -72,6 +72,21 @@ the app used before; the routes keep the same shape under `/StealthFin`.
   `config/resolved` as the setting `hiddenLibraries`: `{ "locked": true, "value": ["<name>", ...] }`
   (locked by default, or a default the user may change; names trimmed, distinct ignoring case; left
   out when the list is empty).
+- **Titles for the device check (0.30.0):** the app's check «Gerät testen» plays short pieces of films and asks what the
+  person sees and hears. By default every device looks for films itself; the administrator can set the titles here so
+  that all devices use the same. The plugin setting `DeviceCheckFilms` is an ordered list of ids of films and episodes
+  (at most 30, empty by default). It is cleaned each time it is read: anything that is no id and every repeat is
+  dropped, then at most 30 stay. Not an app setting: the app asks `GET /StealthFin/v1/check/films` (needs a token like
+  the other v1 routes). Answer: `{ "films": ["<id>", …] }` in the set order, ids as 32 hex digits (as in the other
+  routes). Only titles that still exist, are films or episodes and that the account may see itself (library access,
+  age limit) are listed; a title the account may not see or that was deleted is left out without an error, so an empty
+  list is a normal answer. No names and no paths. The page has the group «Gerät testen» (before the technical
+  part): a search for films and episodes (through the server's normal API, as the signed-in administrator), a list with
+  title, year, series and place of an episode, and what the title can check (picture: SDR, HDR10, HDR10+, HLG,
+  Dolby Vision with its profile, codec; sound: formats of the audio tracks, Dolby Atmos and DTS:X where the server
+  knows them), buttons for up, down and remove, and one line that names the common formats no title of the list
+  covers. A title the server no longer has is marked and can be removed. Titles from the library are only ever put
+  into the page as text. No stored key changed; an older configuration without the list loads as an empty list.
 - **Bar of the app (0.29.0):** app setting `navigationBar` for the bar of the app on phone and tablet (upright at
   most five buttons: Home always first and not in the list, «Mehr» last, up to three chosen ones between them), offered
   in the form under Startseite as «Leiste», after the rows of the home page, as *Nicht vorgeben*, *Vorgabe* or *Fest*:
@@ -191,6 +206,7 @@ token's account. Answers are camelCase JSON.
 | GET | `/StealthFin/ClientIcon` | App badge (PNG), no sign-in |
 | GET | `/StealthFin/v1/config/resolved` | Settings for the caller |
 | GET | `/StealthFin/v1/library/video-ranges?parentId=…` | Dynamic range (SDR, HDR10, HDR10Plus, HLG, DV) of films and episodes of 1 to 50 libraries |
+| GET | `/StealthFin/v1/check/films` | Ids of the titles for the app's device check, in the set order (only those the caller may see) |
 | GET/PUT | `/StealthFin/v1/settings/mine` | The account's own settings, for all its devices |
 | GET/PUT | `/StealthFin/v1/data/mine/{name}` | A text of the app for the account, for all its devices |
 | GET | `/StealthFin/config` | `{ "settings": … }`, for older apps |

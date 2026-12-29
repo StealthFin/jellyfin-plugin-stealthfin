@@ -205,3 +205,45 @@ json.error.object,"The text in the field json.title is JSON but no object, that 
 json.error.syntax_save,"The page was not saved because of json.error.syntax. Names the group page.group.technical, use the same word.","Bar at the bottom of the page, message",130,
 json.error.object_save,"The page was not saved because of json.error.object. Names the group page.group.technical, use the same word.","Bar at the bottom of the page, message",130,
 json.error.block,The form has values for a block that stands in json.title in a shape it cannot extend. name is the technical key of the block and stays as it is.,"Bar at the bottom of the page, message",230,name:string
+devcheck.title,"Name of the group of settings with the titles for the device check of the app. The app's check is called «Gerät testen»: same wording there.","Page, heading of a group that opens and closes",30,
+devcheck.hint,"Explains devcheck.title. «Gerät testen» is the name of the check in the app: same wording there. The check plays short pieces of films and asks what the person sees and hears. Without titles in the list each device looks for films itself.","Group devcheck.title, text below the heading",300,
+devcheck.search,Label of the search field for films and episodes (series episodes) of the server,"Group devcheck.title, label above the search field",30,
+devcheck.find,Button that starts the search of devcheck.search,"Group devcheck.title, button next to the search field",16,
+devcheck.searching,Shown while the search runs,"Group devcheck.title, status below the search field",30,
+devcheck.found,How many hits the search has. count is their number.,"Group devcheck.title, status below the search field",30,count:int
+devcheck.no_hits,Shown when the search finds no film and no episode,"Group devcheck.title, status below the search field",40,
+devcheck.search_failed,Shown when the server did not answer the search,"Group devcheck.title, status below the search field",80,
+devcheck.add,Button of a hit that puts the title into the list,"Group devcheck.title, button of a hit",20,
+devcheck.add.label,"Name of the button devcheck.add for screen readers. name is the title of the hit.","Group devcheck.title, button of a hit, not seen",70,name:string
+devcheck.in_list,Shown in place of the button devcheck.add when the title is in the list already,"Group devcheck.title, text of a hit",24,
+devcheck.full,Shown when the list has the most titles it may have. count is that number.,"Group devcheck.title, text below the hits",60,count:int
+devcheck.list,Heading of the list of the chosen titles,"Group devcheck.title, heading",30,
+devcheck.empty,Shown instead of the list devcheck.list when it is empty. Each device then looks for films itself.,"Group devcheck.title, text",70,
+devcheck.summary,How many titles the list devcheck.list has. count is their number.,"Heading of a group, summary at the right",24,count:int
+devcheck.summary_empty,Summary of devcheck.title when the list is empty,"Heading of a group, summary at the right",30,
+devcheck.up,Button that moves a title of the list one place up,"Group devcheck.title, button of a title",16,
+devcheck.down,Button that moves a title of the list one place down,"Group devcheck.title, button of a title",16,
+devcheck.remove,Button that takes a title out of the list,"Group devcheck.title, button of a title",16,
+devcheck.up.label,Name of the button devcheck.up for screen readers. name is the title.,"Group devcheck.title, button of a title, not seen",60,name:string
+devcheck.down.label,Name of the button devcheck.down for screen readers. name is the title.,"Group devcheck.title, button of a title, not seen",60,name:string
+devcheck.remove.label,Name of the button devcheck.remove for screen readers. name is the title.,"Group devcheck.title, button of a title, not seen",60,name:string
+devcheck.loading,Shown in place of a title of the list while the server is asked for it,"Group devcheck.title, name of a title",30,
+devcheck.missing,"Shown in place of the name of a title of the list that the server does not have any more (deleted, or not in a library)","Group devcheck.title, name of a title",30,
+devcheck.missing.hint,Explains devcheck.missing and tells what to do. It is shown below it.,"Group devcheck.title, text below the name of a title",90,
+devcheck.unread,Shown in place of the name of a title of the list when the server could not be asked. The title may still be there.,"Group devcheck.title, name of a title",30,
+devcheck.load_failed,Shown when the server could not be asked for the titles of the list. They stay in the list and are stored as they are.,"Group devcheck.title, status below the list",110,
+devcheck.episode,"Where an episode belongs. series is the name of the series, season and number are the numbers of the season and of the episode (text, a number or a question mark). Folge is an episode of a series.","Group devcheck.title, text below the name of a title",60,series:string;season:string;number:string
+devcheck.range.sdr,"Picture format: normal range, standard dynamic range. Stays SDR.","Group devcheck.title, format of a title",16,
+devcheck.range.hdr10,Picture format HDR10. Stays HDR10.,"Group devcheck.title, format of a title",16,
+devcheck.range.hdr10plus,Picture format HDR10+. Stays HDR10+.,"Group devcheck.title, format of a title",16,
+devcheck.range.hlg,Picture format HLG. Stays HLG.,"Group devcheck.title, format of a title",16,
+devcheck.range.dv,Picture format Dolby Vision. A trade name.,"Group devcheck.title, format of a title",30,
+devcheck.range.dv_profile,Picture format Dolby Vision with the profile of the stream. profile is a number such as 5 or 8.,"Group devcheck.title, format of a title",40,profile:string
+devcheck.audio.atmos,Sound format Dolby Atmos. A trade name.,"Group devcheck.title, format of a title",24,
+devcheck.audio.dtsx,Sound format DTS:X. A trade name.,"Group devcheck.title, format of a title",16,
+devcheck.cover.picture,What the title can check in the picture. formats are the picture formats and the codec of the film (devcheck.range.sdr and others) in one line.,"Group devcheck.title, text below the name of a title",50,formats:string
+devcheck.cover.sound,What the title can check in the sound. formats are the sound formats of its audio tracks in one line.,"Group devcheck.title, text below the name of a title",50,formats:string
+devcheck.cover.none,Shown when the server has no data on the streams of the title,"Group devcheck.title, text below the name of a title",50,
+devcheck.gaps,"Tells which common formats no title of the list can check. formats are the names of picture and sound formats and codecs in one line, such as HDR10+ or Dolby Atmos.","Group devcheck.title, text below the list",110,formats:string
+devcheck.gaps_none,Shown instead of devcheck.gaps when the list can check every common format,"Group devcheck.title, text below the list",60,
+devcheck.audio.dtshdma,Sound format DTS-HD Master Audio. A trade name. Stays DTS-HD MA.,"Group devcheck.title, name of a format in the line devcheck.gaps",16,
