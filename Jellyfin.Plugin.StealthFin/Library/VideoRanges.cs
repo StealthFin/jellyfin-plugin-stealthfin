@@ -238,7 +238,7 @@ public sealed class VideoRanges : IDisposable
         {
             if (!visibleSeries.TryGetValue(seriesId, out var visible))
             {
-                visible = _libraryManager.GetItemById(seriesId) is { } series && series.IsVisible(user);
+                visible = _libraryManager.GetItemById(seriesId) is { } series && series.IsVisibleStandalone(user);
                 visibleSeries[seriesId] = visible;
             }
 

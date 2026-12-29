@@ -30,7 +30,7 @@ public partial class StealthFinController
 
         var films = DeviceCheckFilms.Visible(
             Plugin.Instance?.Configuration.DeviceCheckFilms,
-            id => _libraryManager.GetItemById(id) is (Movie or Episode) and { IsVirtualItem: false } item && item.IsVisible(user));
+            id => _libraryManager.GetItemById(id) is (Movie or Episode) and { IsVirtualItem: false } item && item.IsVisibleStandalone(user));
 
         Response.Headers.CacheControl = "private, no-cache";
         return Json(new JsonObject { ["films"] = new JsonArray(films.Select(id => (JsonNode?)id).ToArray()) });

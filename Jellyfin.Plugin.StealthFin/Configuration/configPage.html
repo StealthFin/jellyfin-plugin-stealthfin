@@ -88,6 +88,10 @@
     #StealthFinConfigPage .sf-dlist li { display: flex; gap: .5em; align-items: center; border-bottom: 1px solid var(--sf-line); padding: .5em 0; }
     #StealthFinConfigPage .sf-dmain { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
     #StealthFinConfigPage .sf-dname { font-weight: 600; }
+    @media (max-width: 720px) {
+      #StealthFinConfigPage .sf-dlist li { flex-wrap: wrap; }
+      #StealthFinConfigPage .sf-dmain { flex: 1 0 100%; }
+    }
     #StealthFinConfigPage .sf-dmiss .sf-dname { color: var(--sf-error); }
     #StealthFinConfigPage .sf-dstat { margin: .4em 0; min-height: 1.2em; }
 
@@ -834,11 +838,13 @@
         streams.forEach(function (s) {
           if (s.Type !== 'Audio' || !s.Codec) return;
           var label = String(s.Codec).toUpperCase();
+          // A profile may name two formats ("DTS-HD MA + DTS:X"): the part before the plus is the format of the track.
           var profile = String(s.Profile || '').toUpperCase();
-          if (label === 'DTS' && /^DTS-?HD/.test(profile)) label = profile;
+          var base = profile.split('+')[0].trim();
+          if (label === 'DTS' && /^DTS-?HD/.test(base)) label = base;
           add(sound, 'a:' + label.replace(/[^A-Z0-9]/g, ''), label);
           if (s.AudioSpatialFormat === 'DolbyAtmos') add(sound, 'a:ATMOS', t('devcheck.audio.atmos'));
-          if (s.AudioSpatialFormat === 'DTSX') add(sound, 'a:DTSX', t('devcheck.audio.dtsx'));
+          if (s.AudioSpatialFormat === 'DTSX' || /DTS:X/.test(profile)) add(sound, 'a:DTSX', t('devcheck.audio.dtsx'));
         });
         return { picture: picture, sound: sound, keys: keys };
       }
@@ -918,7 +924,7 @@
         else if (dcSearchState === 'failed') status.push(t('devcheck.search_failed'));
         else if (dcSearchState === 'done') status.push(dcHits.length ? t('devcheck.found', { count: dcHits.length }) : t('devcheck.no_hits'));
         if (full) status.push(t('devcheck.full', { count: DC_MOST }));
-        page.querySelector('#SfDcStatus').textContent = status.join(' ');
+        page.querySelector('#SfDcStatus').textContent = status.join(' \u00B7 ');
 
         var list = page.querySelector('#SfDcList');
         list.replaceChildren();
