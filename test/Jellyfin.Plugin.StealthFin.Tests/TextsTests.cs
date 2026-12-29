@@ -19,8 +19,8 @@ public class TextsTests
     /// <summary>Words with a capital letter in the script of the page that nobody sees: stored values and names of fields.</summary>
     private static readonly string[] Values =
     [
-        "Always", "Ascending", "Audio", "Default", "Descending", "Episode", "Filter", "Kind", "Limit", "Locked", "Movie",
-        "None", "Orientation", "Plugins", "Random", "Series", "Smart",
+        "Always", "Ascending", "Audio", "Default", "Descending", "Enter", "Episode", "Filter", "Kind", "Limit", "Locked", "Movie",
+        "Items", "None", "Orientation", "Plugins", "Random", "Series", "Smart", "Video",
     ];
 
     private static readonly string[] Categories = ["zero", "one", "two", "few", "many", "other"];
