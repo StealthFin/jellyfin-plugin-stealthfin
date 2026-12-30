@@ -129,7 +129,7 @@ grep -q 'id="SfVersion"' <<<"$PAGE" || fail "settings page has no place for the 
 grep -q '"mergeNextUp"' <<<"$PAGE" || fail "settings page lacks mergeNextUp"
 grep -q '"libraryGroup"' <<<"$PAGE" || fail "settings page lacks libraryGroup"
 grep -q 'SfNavMode' <<<"$PAGE" || fail "settings page lacks the bar"
-grep -q 'SfDcSearch' <<<"$PAGE" || fail "settings page lacks the titles for the device check"
+grep -q 'SfDcRun' <<<"$PAGE" || fail "settings page lacks the films for the device check"
 pass "plugin image; sidebar entry"
 
 # --- The account's own settings, for all its devices ---------------------------
@@ -332,6 +332,10 @@ pass "video ranges: kinds, own libraries and age limit only, no names or paths, 
 
 # --- Titles for the device check ------------------------------------------------
 CHECK=/StealthFin/v1/check/films
+# First without the search: the answers of 0.30.0, to the letter.
+CONFON=$CONF
+CONF=$(echo "$CONF" | py 'assert d["DeviceCheckSearch"] is True and d["DeviceCheckChoices"]==[], d;d["DeviceCheckSearch"]=False;print(json.dumps(d))') || fail "check films: the search is not on by default"
+echo "$CONF" | curl -sf -X POST $BASE/Plugins/$PID/Configuration -H "$H" "${A[@]}" -d @- >/dev/null
 [ "$(code $BASE$CHECK)" = 401 ] || fail "check films without token"
 get $CHECK "${U[@]}" | py 'assert d=={"films":[]}, d' || fail "check films: an empty list is not an empty answer"
 # Ids that are no title (invalid, empty, unknown, double) give an empty answer, not an error.
@@ -348,6 +352,86 @@ get $CHECK "${U[@]}" | NAMES="$NAMES" py 'import os;n={v:k for k,v in json.loads
 get $CHECK "${A[@]}" | NAMES="$NAMES" py 'import os;n={v:k for k,v in json.loads(os.environ["NAMES"]).items()};assert d=={"films":[n["Plain"],n["Hidden"],n["Adult"],n["Ten"]]}, d' || fail "check films of the admin"
 echo "$CONF" | curl -sf -X POST $BASE/Plugins/$PID/Configuration -H "$H" "${A[@]}" -d @- >/dev/null
 pass "check films: not without token, an empty or unusable list gives an empty answer, only titles the account may see"
+
+# --- The plugin looks for the titles itself ---------------------------------------
+SEARCH=$BASE/StealthFin/v1/check/search
+# mkfilm <path> <sdr|hdr10|hlg> <sound codec>: 400 seconds long, one picture per second
+mkfilm() {
+  local video="-c:v libx264 -preset ultrafast -pix_fmt yuv420p"
+  case $2 in
+    hdr10) video="-c:v libx265 -preset ultrafast -pix_fmt yuv420p10le -x265-params colorprim=bt2020:transfer=smpte2084:colormatrix=bt2020nc:log-level=error" ;;
+    hlg) video="-c:v libx265 -preset ultrafast -pix_fmt yuv420p10le -x265-params colorprim=bt2020:transfer=arib-std-b67:colormatrix=bt2020nc:log-level=error" ;;
+  esac
+  docker exec $NAME sh -c "mkdir -p '$(dirname "$1")' && /usr/lib/jellyfin-ffmpeg/ffmpeg -v error -y -f lavfi -i testsrc2=size=320x180:rate=1 -f lavfi -i sine=frequency=440:sample_rate=48000 -t 400 $video -c:a $3 '$1'" || fail "test film $1"
+}
+mkfilm "/media/hdr/Long (2020)/Long (2020).mkv" hdr10 eac3
+nfo "/media/hdr/Long (2020)/Long (2020)" movie PG
+mkfilm "/media/secret/Vault (2020)/Vault (2020).mkv" hdr10 libopus
+nfo "/media/secret/Vault (2020)/Vault (2020)" movie PG
+# Two versions of one film. Only the second one has HLG and FLAC.
+mkfilm "/media/hdr/Twin (2020)/Twin (2020) - A.mkv" sdr aac
+mkfilm "/media/hdr/Twin (2020)/Twin (2020) - B.mkv" hlg flac
+docker exec $NAME sh -c "printf '<movie><mpaa>PG</mpaa></movie>' > '/media/hdr/Twin (2020)/movie.nfo'"
+mkfilm "/media/hdr/Pair (2020)/Pair (2020).mkv" sdr pcm_s16le
+nfo "/media/hdr/Pair (2020)/Pair (2020)" movie PG
+echo "$CONFON" | curl -sf -X POST $BASE/Plugins/$PID/Configuration -H "$H" "${A[@]}" -d @- >/dev/null
+curl -sf -X POST $BASE/Library/Refresh "${A[@]}" >/dev/null
+for _ in $(seq 90); do
+  N=$(get "/Items?recursive=true&includeItemTypes=Movie&fields=MediaSources&userId=$ADMINID" "${A[@]}" | py 'print(sum(1 for x in d["Items"] if (x.get("RunTimeTicks") or 0)>=3000000000))')
+  [ "$N" -ge 5 ] && break; sleep 2
+done
+[ "$N" -ge 5 ] || fail "long test films not in the library ($N)"
+[ "$(code $SEARCH)" = 401 ] || fail "search state without token"
+for how in GET POST DELETE; do [ "$(code -X $how $SEARCH "${U[@]}")" = 403 ] || fail "search open to a user ($how)"; done
+[ "$(code "$BASE/StealthFin/v1/check/suggestions?format=sound.AC3" "${U[@]}")" = 403 ] || fail "suggestions open to a user"
+[ "$(code "$BASE/StealthFin/v1/check/formats?ids=$FILM" "${U[@]}")" = 403 ] || fail "formats open to a user"
+[ "$(code "$BASE/StealthFin/v1/check/suggestions?format=nonsense" "${A[@]}")" = 400 ] || fail "suggestions for an unknown format"
+# The gaps count once a search has ended and the server has stopped changing its library.
+searched() {
+  for _ in $(seq 60); do
+    curl -sf -X POST $SEARCH "${A[@]}" >/dev/null || fail "search does not start"
+    sleep 2
+    SEEN=$(get $CHECK "${U[@]}")
+    echo "$SEEN" | grep -q '"notFound"' && break
+  done
+}
+searched
+echo "     $(curl -sf $SEARCH "${A[@]}" | py 'd["formats"]=sum(1 for f in d["formats"] if f["found"]);print(d)')"
+NAMES=$(names)
+echo "$SEEN" | NAMES="$NAMES" py '
+import os; n=json.loads(os.environ["NAMES"]); films={n[i] for i in d["films"]}; gaps=set(d["notFound"])
+assert films=={"Test","Long","Twin","Pair"}, (films, d)
+assert not gaps & {"picture.H264.SDR","picture.HEVC.HDR10","picture.HEVC.HLG","sound.AC3","sound.EAC3","sound.AAC","sound.FLAC","sound.PCM"}, gaps
+assert {"sound.OPUS","picture.HEVC.DV5","sound.TRUEHD.ATMOS","picture.HEVC.SDR"} <= gaps, gaps' || fail "found films of the viewer: $SEEN"
+get $CHECK "${A[@]}" | NAMES="$NAMES" py 'import os;n=json.loads(os.environ["NAMES"]);assert "Vault" in {n[i] for i in d["films"]} and "sound.OPUS" not in d["notFound"], d' || fail "found films of the admin"
+case $SEEN in *media*|*mkv*|*Long*) fail "check films give a path or a name away" ;; esac
+# A chosen film that the viewer may not see: another one takes its place, and the answer stays the one from before.
+VAULT=$(echo "$NAMES" | py 'print([k for k,v in d.items() if v=="Vault"][0])')
+echo "$CONFON" | python3 -c "import json,sys;c=json.load(sys.stdin);c['DeviceCheckChoices']=[{'Format':'picture.HEVC.HDR10','Film':sys.argv[1]}];print(json.dumps(c))" "$VAULT" |
+  curl -sf -X POST $BASE/Plugins/$PID/Configuration -H "$H" "${A[@]}" -d @- >/dev/null
+[ "$(get $CHECK "${U[@]}")" = "$SEEN" ] || fail "a chosen film the viewer may not see changes the answer"
+get $CHECK "${A[@]}" | VAULT="$VAULT" py 'import os;assert d["films"][0]==os.environ["VAULT"], d' || fail "a chosen film does not go first"
+curl -sf $SEARCH "${A[@]}" | VAULT="$VAULT" py 'import os;f={x["id"]:x for x in d["formats"]}["picture.HEVC.HDR10"];assert f["chosen"]==os.environ["VAULT"] and f["found"], f' || fail "state of a chosen format"
+get "/StealthFin/v1/check/formats?ids=$VAULT" "${A[@]}" | VAULT="$VAULT" py 'import os;assert d["formats"][os.environ["VAULT"]]==["picture.HEVC.HDR10","sound.OPUS"], d' || fail "formats of a film"
+get "/StealthFin/v1/check/suggestions?format=sound.OPUS" "${A[@]}" | VAULT="$VAULT" py 'import os;assert d["films"]==[os.environ["VAULT"]], d' || fail "suggestions for a format"
+echo "$CONFON" | curl -sf -X POST $BASE/Plugins/$PID/Configuration -H "$H" "${A[@]}" -d @- >/dev/null
+pass "check films: the plugin finds films itself, also other versions, only visible ones, a hidden choice is replaced and does not show"
+# The hidden film becomes a version of a visible one: still nothing of it may show, neither found nor chosen.
+PAIR=$(echo "$NAMES" | py 'print([k for k,v in d.items() if v=="Pair"][0])')
+BEFORE=$SEEN
+curl -sf -X POST "$BASE/Videos/MergeVersions?ids=$PAIR,$VAULT" "${A[@]}" >/dev/null || fail "versions are not merged"
+[ "$(get "/Items/$PAIR?userId=$ADMINID" "${A[@]}" | py 'print(len(d["MediaSources"]))')" = 2 ] || fail "the film does not have two versions"
+sleep 2
+searched
+[ "$SEEN" = "$BEFORE" ] || fail "a hidden version changes the answer: $BEFORE -> $SEEN"
+for film in $PAIR $VAULT; do
+  echo "$CONFON" | python3 -c "import json,sys;c=json.load(sys.stdin);c['DeviceCheckChoices']=[{'Format':'sound.OPUS','Film':sys.argv[1]}];print(json.dumps(c))" "$film" |
+    curl -sf -X POST $BASE/Plugins/$PID/Configuration -H "$H" "${A[@]}" -d @- >/dev/null
+  get $CHECK "${U[@]}" | VAULT="$VAULT" py 'import os;assert os.environ["VAULT"] not in d["films"] and "sound.OPUS" in d["notFound"] and "sound.PCM" not in d["notFound"], d' || fail "a chosen film tells about its hidden version"
+done
+get $CHECK "${A[@]}" | py 'assert not {"sound.OPUS","sound.PCM"} & set(d["notFound"]), d' || fail "the admin does not get both versions"
+echo "$CONFON" | curl -sf -X POST $BASE/Plugins/$PID/Configuration -H "$H" "${A[@]}" -d @- >/dev/null
+pass "check films: a hidden version of a visible film does not show"
 
 # --- Account deleted ----------------------------------------------------------
 [ -f "$DATA/${VIEWERID//-/}.packages.json" ] || fail "app data is not in a file of its own"

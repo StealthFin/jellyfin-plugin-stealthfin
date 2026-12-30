@@ -45,10 +45,21 @@ public class PluginConfiguration : BasePluginConfiguration
 
     /// <summary>
     /// Ids of the films and episodes the app's device check plays, in order, at
-    /// most 30 (see <c>DeviceCheckFilms</c>). Empty (the default): each device
-    /// looks for films itself. Cleaned when it is read, not when it is stored.
+    /// most 30 (see <c>DeviceCheckFilms</c>): the list of 0.30.0. It still counts;
+    /// the page turns it into <see cref="DeviceCheckChoices"/> once somebody
+    /// changes a choice there. Cleaned when it is read, not when it is stored.
     /// </summary>
     public string[] DeviceCheckFilms { get; set; } = [];
+
+    /// <summary>
+    /// The titles chosen by hand for single formats of the device check. They go
+    /// before <see cref="DeviceCheckFilms"/> and before what the search finds.
+    /// Empty (the default): nothing is chosen.
+    /// </summary>
+    public DeviceCheckChoice[] DeviceCheckChoices { get; set; } = [];
+
+    /// <summary>True (the default): the plugin looks for films itself for every format nobody chose one for.</summary>
+    public bool DeviceCheckSearch { get; set; } = true;
 
     /// <summary>
     /// True: the app shows its built-in home and the rows are not sent.
@@ -83,6 +94,16 @@ public class PluginConfiguration : BasePluginConfiguration
 
     /// <summary>Pause after an item that was rendered, in milliseconds.</summary>
     public int PrerenderDelayMs { get; set; } = 200;
+}
+
+/// <summary>The title chosen for one format of the device check.</summary>
+public class DeviceCheckChoice
+{
+    /// <summary>The name of the format, see <c>CheckFormats</c>.</summary>
+    public string Format { get; set; } = string.Empty;
+
+    /// <summary>The id of a film or an episode.</summary>
+    public string Film { get; set; } = string.Empty;
 }
 
 /// <summary>One row of the app's home, as set on the dashboard page.</summary>

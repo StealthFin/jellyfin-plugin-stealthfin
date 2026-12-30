@@ -216,47 +216,80 @@ json.error.syntax_save,Das JSON-Feld in «Technisches» ist kein gültiges JSON.
 json.error.object_save,Das JSON-Feld in «Technisches» muss ein JSON-Objekt sein.
 json.error.block,Der Block «{name}» im JSON-Feld ist kein Objekt; das Formular kann ihn nicht ergänzen. Bitte dort anpassen oder entfernen.
 devcheck.title,Gerät testen
-devcheck.hint,"Die App spielt bei «Gerät testen» kurze Stücke aus Filmen und fragt, was man sieht und hört. Mit dieser Liste prüfen alle Geräte mit den gleichen Titeln. Ist die Liste leer, sucht jedes Gerät selbst Filme."
+devcheck.hint,"Die App spielt bei «Gerät testen» kurze Stücke aus Filmen und fragt, was man sieht und hört. Hier steht, welcher Film welches Format prüft. Was fehlt, sucht das Plugin. Jeder Benutzer bekommt nur Filme, die er sehen darf."
+devcheck.auto,Fehlende Filme selbst suchen
+devcheck.auto.hint,"Das Plugin sucht in der Bibliothek einen Film für jedes Format, für das du keinen gewählt hast. Ausgeschaltet gelten nur die Filme, die du wählst."
+devcheck.run.title,Suche
+devcheck.run,Filme suchen
+devcheck.stop,Abbrechen
+devcheck.state.running,Die Suche läuft: {done} von {total} Titeln.
+devcheck.state.start,Die Suche beginnt …
+devcheck.state.never,Noch nicht gesucht. Die Suche beginnt kurz nach dem Start des Servers von selbst.
+devcheck.state.done,Zuletzt gesucht: {time}. Nach Änderungen der Bibliothek sucht das Plugin neu.
+devcheck.state.failed,Die letzte Suche hat nicht geklappt. Der Grund steht im Protokoll des Servers.
+devcheck.state.off,"Ausgeschaltet. Es gelten nur die Filme, die du wählst."
+devcheck.state.unread,"Der Server hat nicht geantwortet. Beim Speichern bleibt die Auswahl der Filme, wie sie ist."
+devcheck.pictures,Bild
+devcheck.sounds,Ton
+devcheck.by_hand,Von dir gewählt
+devcheck.lost,"Von dir gewählt, hat dieses Format aber nicht mehr"
+devcheck.unused,"Aus der früheren Liste, für kein Format nötig: {titles}. Beim nächsten Speichern einer geänderten Wahl fallen sie weg."
+devcheck.by_search,Automatisch gefunden
+devcheck.none,Keiner gefunden
+devcheck.not_searched,Noch nicht gesucht
+devcheck.not_chosen,Keiner gewählt
+devcheck.change,Ändern
+devcheck.change.label,Film für {format} ändern
+devcheck.choose,Wählen
+devcheck.choose.label,Film für {format} wählen
+devcheck.reset,Automatisch
+devcheck.reset.label,{format} auf automatisch zurücksetzen
+devcheck.close,Schliessen
 devcheck.search,Film oder Folge suchen
 devcheck.find,Suchen
 devcheck.searching,Suche läuft …
-devcheck.found#one,{count} Treffer
-devcheck.found#other,{count} Treffer
-devcheck.no_hits,Keine Treffer.
+devcheck.suggested#one,Dieser Titel passt:
+devcheck.suggested#other,Diese Titel passen:
+devcheck.no_suggestions,Keine Vorschläge. Suche nach einem Titel.
+devcheck.found#one,{count} Treffer mit diesem Format
+devcheck.found#other,{count} Treffer mit diesem Format
+devcheck.no_hits,Kein Treffer mit diesem Format.
 devcheck.search_failed,Die Suche hat nicht geklappt. Versuche es noch einmal.
-devcheck.add,Hinzufügen
-devcheck.add.label,{name} hinzufügen
-devcheck.in_list,In der Liste
-devcheck.full#one,Die Liste ist voll: höchstens {count} Titel.
-devcheck.full#other,Die Liste ist voll: höchstens {count} Titel.
-devcheck.list,Titel der Liste
-devcheck.empty,Die Liste ist leer. Jedes Gerät sucht selbst Filme.
-devcheck.summary#one,{count} Titel
-devcheck.summary#other,{count} Titel
-devcheck.summary_empty,Leer
-devcheck.up,Hoch
-devcheck.down,Runter
-devcheck.remove,Entfernen
-devcheck.up.label,{name} nach oben
-devcheck.down.label,{name} nach unten
-devcheck.remove.label,{name} entfernen
+devcheck.take,Nehmen
+devcheck.take.label,{name} nehmen
+devcheck.summary#one,{count} Format mit Film
+devcheck.summary#other,{count} Formate mit Film
+devcheck.summary_off,Aus
 devcheck.loading,Wird geladen …
 devcheck.missing,Nicht mehr vorhanden
-devcheck.missing.hint,Diesen Titel gibt es auf dem Server nicht mehr. Entferne ihn aus der Liste.
+devcheck.missing.hint,Diesen Titel gibt es nicht mehr. Wähle einen anderen oder nimm «Automatisch».
 devcheck.unread,Titel nicht gelesen
-devcheck.load_failed,"Die Titel der Liste liessen sich nicht lesen. Beim Speichern bleibt die Liste, wie sie ist."
 devcheck.episode,"{series}, Staffel {season}, Folge {number}"
-devcheck.range.sdr,SDR
-devcheck.range.hdr10,HDR10
-devcheck.range.hdr10plus,HDR10+
-devcheck.range.hlg,HLG
-devcheck.range.dv,Dolby Vision
-devcheck.range.dv_profile,"Dolby Vision, Profil {profile}"
-devcheck.audio.atmos,Dolby Atmos
-devcheck.audio.dtsx,DTS:X
-devcheck.cover.picture,Bild: {formats}
-devcheck.cover.sound,Ton: {formats}
-devcheck.cover.none,Keine Angaben zu Bild und Ton
-devcheck.gaps,Noch kein Titel der Liste prüft: {formats}.
-devcheck.gaps_none,Die Liste prüft alle gängigen Formate.
-devcheck.audio.dtshdma,DTS-HD MA
+devcheck.format.h264,H.264
+devcheck.format.hevc,HEVC
+devcheck.format.hevc_4k,HEVC 4K
+devcheck.format.hdr10,HDR10
+devcheck.format.hdr10plus,HDR10+
+devcheck.format.hlg,HLG
+devcheck.format.dv8,Dolby Vision 8
+devcheck.format.dv8_hlg,Dolby Vision 8.4
+devcheck.format.dv7,Dolby Vision 7
+devcheck.format.dv5,Dolby Vision 5
+devcheck.format.av1,AV1
+devcheck.format.av1_4k,AV1 4K
+devcheck.format.av1_hdr10,AV1 HDR10
+devcheck.format.av1_hlg,AV1 HLG
+devcheck.format.dv10,Dolby Vision 10
+devcheck.format.vp9,VP9
+devcheck.format.ac3,AC-3
+devcheck.format.eac3,E-AC-3
+devcheck.format.eac3_atmos,E-AC-3 mit Dolby Atmos
+devcheck.format.truehd,TrueHD
+devcheck.format.truehd_atmos,TrueHD mit Dolby Atmos
+devcheck.format.dts,DTS
+devcheck.format.dts_hd,DTS-HD
+devcheck.format.dts_x,DTS:X
+devcheck.format.aac,AAC
+devcheck.format.flac,FLAC
+devcheck.format.opus,Opus
+devcheck.format.pcm,PCM

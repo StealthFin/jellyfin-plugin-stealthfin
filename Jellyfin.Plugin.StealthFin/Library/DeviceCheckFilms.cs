@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+using Jellyfin.Plugin.StealthFin.Configuration;
+
 namespace Jellyfin.Plugin.StealthFin.Library;
 
 /// <summary>
@@ -9,7 +11,7 @@ namespace Jellyfin.Plugin.StealthFin.Library;
 /// </summary>
 public static class DeviceCheckFilms
 {
-    /// <summary>The most titles the list holds.</summary>
+    /// <summary>The most titles the list and the answer hold. Apps read no more, and one for each format fits.</summary>
     public const int Most = 30;
 
     /// <summary>
@@ -37,11 +39,22 @@ public static class DeviceCheckFilms
     }
 
     /// <summary>
-    /// The ids (32 hex digits, as every other route spells them) of the
-    /// cleaned list that <paramref name="mayPlay"/> accepts, in the list's
-    /// order. A title that is gone or that the account may not see is left
-    /// out without a word.
+    /// The titles chosen for single formats, by the place of the format in
+    /// <see cref="CheckFormats.All"/>. An unknown format and anything that is no
+    /// id is left out; of two entries for a format the first one counts.
     /// </summary>
-    public static List<string> Visible(IEnumerable<string?>? stored, Func<Guid, bool> mayPlay) =>
-        Clean(stored).Where(mayPlay).Select(id => id.ToString("N")).ToList();
+    public static Dictionary<int, Guid> Choices(IEnumerable<DeviceCheckChoice?>? stored)
+    {
+        var choices = new Dictionary<int, Guid>();
+        foreach (var choice in stored ?? [])
+        {
+            var format = CheckFormats.PlaceOf(choice?.Format?.Trim());
+            if (format >= 0 && Guid.TryParse(choice?.Film?.Trim(), out var id) && id != Guid.Empty)
+            {
+                choices.TryAdd(format, id);
+            }
+        }
+
+        return choices;
+    }
 }
