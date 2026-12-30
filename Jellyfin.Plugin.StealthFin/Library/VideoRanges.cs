@@ -131,7 +131,7 @@ public sealed class VideoRanges : IDisposable
         return KindOf(type);
     }
 
-    private static VideoRangeType RangeTypeOf(StreamColor s) => new MediaStream
+    internal static VideoRangeType RangeTypeOf(StreamColor s) => new MediaStream
     {
         Type = MediaStreamType.Video,
         CodecTag = s.CodecTag,

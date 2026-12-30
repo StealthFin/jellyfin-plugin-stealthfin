@@ -32,6 +32,7 @@ public partial class StealthFinController : ControllerBase
     private readonly UserStore _store;
     private readonly PackageStore _packages;
     private readonly VideoRanges _videoRanges;
+    private readonly CheckFilmSearch _checkFilms;
     private readonly IUserManager _userManager;
     private readonly ILibraryManager _libraryManager;
     private readonly ITranscodeManager _transcodeManager;
@@ -41,6 +42,7 @@ public partial class StealthFinController : ControllerBase
         UserStore store,
         PackageStore packages,
         VideoRanges videoRanges,
+        CheckFilmSearch checkFilms,
         IUserManager userManager,
         ILibraryManager libraryManager,
         ITranscodeManager transcodeManager,
@@ -49,6 +51,7 @@ public partial class StealthFinController : ControllerBase
         _store = store;
         _packages = packages;
         _videoRanges = videoRanges;
+        _checkFilms = checkFilms;
         _userManager = userManager;
         _libraryManager = libraryManager;
         _transcodeManager = transcodeManager;

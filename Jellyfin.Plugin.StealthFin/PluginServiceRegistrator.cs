@@ -17,6 +17,9 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<UserStore>();
         serviceCollection.AddSingleton<PackageStore>();
         serviceCollection.AddSingleton<Library.VideoRanges>();
+        serviceCollection.AddSingleton<Library.CheckFilmReader>();
+        serviceCollection.AddSingleton<Library.CheckFilmSearch>();
+        serviceCollection.AddHostedService(sp => sp.GetRequiredService<Library.CheckFilmSearch>());
         serviceCollection.AddScoped<IEventConsumer<UserDeletedEventArgs>, UserDeletedConsumer>();
         serviceCollection.AddSingleton<Images.ImagePrerenderer>();
         serviceCollection.AddHostedService(sp => sp.GetRequiredService<Images.ImagePrerenderer>());

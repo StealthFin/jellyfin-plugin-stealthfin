@@ -72,21 +72,51 @@ the app used before; the routes keep the same shape under `/StealthFin`.
   `config/resolved` as the setting `hiddenLibraries`: `{ "locked": true, "value": ["<name>", ...] }`
   (locked by default, or a default the user may change; names trimmed, distinct ignoring case; left
   out when the list is empty).
-- **Titles for the device check (0.30.0):** the app's check «Gerät testen» plays short pieces of films and asks what the
-  person sees and hears. By default every device looks for films itself; the administrator can set the titles here so
-  that all devices use the same. The plugin setting `DeviceCheckFilms` is an ordered list of ids of films and episodes
-  (at most 30, empty by default). It is cleaned each time it is read: anything that is no id and every repeat is
-  dropped, then at most 30 stay. Not an app setting: the app asks `GET /StealthFin/v1/check/films` (needs a token like
-  the other v1 routes). Answer: `{ "films": ["<id>", …] }` in the set order, ids as 32 hex digits (as in the other
-  routes). Only titles that still exist, are films or episodes and that the account may see itself (library access,
-  age limit) are listed; a title the account may not see or that was deleted is left out without an error, so an empty
-  list is a normal answer. No names and no paths. The page has the group «Gerät testen» (before the technical
-  part): a search for films and episodes (through the server's normal API, as the signed-in administrator), a list with
-  title, year, series and place of an episode, and what the title can check (picture: SDR, HDR10, HDR10+, HLG,
-  Dolby Vision with its profile, codec; sound: formats of the audio tracks, Dolby Atmos and DTS:X where the server
-  knows them), buttons for up, down and remove, and one line that names the common formats no title of the list
-  covers. A title the server no longer has is marked and can be removed. Titles from the library are only ever put
-  into the page as text. No stored key changed; an older configuration without the list loads as an empty list.
+- **Films for the device check (0.31.0, a list since 0.30.0):** the app's check «Gerät testen» plays short pieces of films
+  and asks what the person sees and hears. The plugin names a film for each format of the check, so that all devices use
+  the same ones and do not have to look for them.
+  - **Answer:** `GET /StealthFin/v1/check/films` (needs a token like the other v1 routes) gives
+    `{ "films": ["<id>", …], "notFound": ["<format>", …] }`. `films` has at most 30 ids of films and episodes (32 hex
+    digits as in the other routes); for each format the first one that has it is meant. There are 28 formats, so one film
+    for each always fits; titles nobody needs for a format go first when there are too many. An empty list is a normal
+    answer. No names and no paths. Apps from the time of 0.30.0 read `films` as before and ignore the rest.
+  - **`notFound`** has the formats that no title the account may see covers. It is only there if the search is on, went
+    through the whole library, and nothing changed there since (nor is the server scanning). Without the field nothing is
+    known, and an app should look itself. `[]` only means that no format is surely missing, not that each one has a
+    film: an app looks itself for a format that neither `films` covers nor `notFound` names. The names are fixed and never change;
+    new ones may be added, and an app ignores those it does not know. In doubt a format is left out.
+    That is so when a file the account may see has it but is of a kind the search does not pick (disc image, link, rare
+    ending, 10-bit H.264, 4:2:2), and when the server does not fully know a visible file: one whose streams it has not
+    read yet leaves out every format it might have. This starts no further searches; the next change of the library does. The names:
+    `picture.H264.SDR`, `picture.HEVC.SDR`, `picture.HEVC.SDR.4K`, `picture.HEVC.HDR10`, `picture.HEVC.HDR10_PLUS`,
+    `picture.HEVC.HLG`, `picture.HEVC.HDR10.DV8`, `picture.HEVC.HLG.DV8`, `picture.HEVC.HDR10.DV7`, `picture.HEVC.DV5`,
+    `picture.AV1.SDR`, `picture.AV1.SDR.4K`, `picture.AV1.HDR10`, `picture.AV1.HLG`, `picture.AV1.HDR10.DV10`,
+    `picture.VP9.SDR`, `sound.AC3`, `sound.EAC3`, `sound.EAC3.ATMOS`, `sound.TRUEHD`, `sound.TRUEHD.ATMOS`, `sound.DTS`,
+    `sound.DTS_HD`, `sound.DTS_HD.DTS_X`, `sound.AAC`, `sound.FLAC`, `sound.OPUS`, `sound.PCM`.
+  - **Who sees what:** an account only gets titles it may see itself (library access, age limit). If it may not see a
+    chosen or found film, it gets the next best one. The answer is the same as if the hidden film did not exist. This
+    holds for every single version of a film too: one in a library the account does not have counts for nothing, and a
+    visible version of a hidden film is named by its own id.
+  - **The search** uses only what the server stored about the picture and the sounds; no file is opened or looked for.
+    HDR10+, Dolby Atmos, DTS-HD and DTS:X count only where the server names them. All versions of a title count. A film is
+    at least 5 minutes long and a file a device can read directly (no disc, disc image or link; no H.264 with 10 bits, no
+    4:2:2). Preferred are films over episodes and shorts, usual containers, at most 40 Mbit/s, and beside the format under
+    test a sound or picture that nearly every device plays; among equals the lower bit rate. It reads 500 titles at a time
+    with a pause between, in the background, and keeps the result in memory. It starts a minute after the server, and
+    again after a change of the library once that has been quiet for a minute, at most every 10 minutes and never during a
+    scan. The route only reads the last result and never waits.
+  - **Settings:** `DeviceCheckSearch` (default `true`): off, only chosen titles are named and there is no `notFound`.
+    `DeviceCheckChoices`: a list of `{ Format, Film }` with the titles chosen for single formats; they go first.
+    `DeviceCheckFilms`: the ordered list of 0.30.0, which counts after the choices for every format it covers; the page
+    turns it into choices when somebody changes one. All are cleaned when they are read. None is an app setting.
+  - **Page:** the group «Gerät testen» (before the technical part) has the switch «Fehlende Filme selbst suchen», the
+    button «Filme suchen» with the state of the search, and one line per format with its film. «Ändern» proposes films
+    with this format and searches by name (through the server's normal API, as the signed-in administrator). A chosen
+    film that no longer has its format says so. Titles of the list of 0.30.0 that no format needs are
+    named above the formats, with the note that they are dropped when a changed choice is saved.
+    «Automatisch» gives the format back to the search. Titles from the library are only ever put into the page as text.
+    The page uses three routes for administrators (403 for others): `GET/POST/DELETE v1/check/search` (state, start,
+    stop), `GET v1/check/suggestions?format=<format>` and `GET v1/check/formats?ids=<id>,…` (1 to 50).
 - **Bar of the app (0.29.0):** app setting `navigationBar` for the bar of the app on phone and tablet (upright at
   most five buttons: Home always first and not in the list, «Mehr» last, up to three chosen ones between them), offered
   in the form under Startseite as «Leiste», after the rows of the home page, as *Nicht vorgeben*, *Vorgabe* or *Fest*:
@@ -206,7 +236,10 @@ token's account. Answers are camelCase JSON.
 | GET | `/StealthFin/ClientIcon` | App badge (PNG), no sign-in |
 | GET | `/StealthFin/v1/config/resolved` | Settings for the caller |
 | GET | `/StealthFin/v1/library/video-ranges?parentId=…` | Dynamic range (SDR, HDR10, HDR10Plus, HLG, DV) of films and episodes of 1 to 50 libraries |
-| GET | `/StealthFin/v1/check/films` | Ids of the titles for the app's device check, in the set order (only those the caller may see) |
+| GET | `/StealthFin/v1/check/films` | Ids of the films for the app's device check and the formats without one (only what the caller may see) |
+| GET/POST/DELETE | `/StealthFin/v1/check/search` | Administrators: state of the search for these films, start it, stop it |
+| GET | `/StealthFin/v1/check/suggestions?format=…` | Administrators: films that have a format |
+| GET | `/StealthFin/v1/check/formats?ids=…` | Administrators: the formats of 1 to 50 titles |
 | GET/PUT | `/StealthFin/v1/settings/mine` | The account's own settings, for all its devices |
 | GET/PUT | `/StealthFin/v1/data/mine/{name}` | A text of the app for the account, for all its devices |
 | GET | `/StealthFin/config` | `{ "settings": … }`, for older apps |

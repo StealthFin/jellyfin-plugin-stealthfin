@@ -81,19 +81,27 @@
     #StealthFinConfigPage .sf-nav li span { flex: 1; }
     #StealthFinConfigPage .sf-hactions { display: flex; gap: .6em; flex-wrap: wrap; padding: .8em 0; }
 
-    /* Titles of the device check */
+    /* Films of the device check: format, film, buttons. An open search takes the line below. */
+    #StealthFinConfigPage .sf-drun { width: 100%; min-height: 2.5em; }
+    #StealthFinConfigPage .sf-dlist { list-style: none; margin: 0; }
+    #StealthFinConfigPage .sf-dlist > li { display: grid; grid-template-columns: 200px minmax(0, 1fr) auto; gap: .3em 18px; align-items: center; border-bottom: 1px solid var(--sf-line); padding: .6em 0; }
+    #StealthFinConfigPage .sf-dlist > li:last-child { border-bottom: 0; }
+    #StealthFinConfigPage .sf-dfilm { min-width: 0; overflow-wrap: anywhere; }
+    #StealthFinConfigPage .sf-dnone { color: var(--sf-sub); }
+    #StealthFinConfigPage .sf-dmiss { color: var(--sf-error); }
+    #StealthFinConfigPage .sf-dbtns { display: flex; gap: .5em; justify-content: flex-end; }
+    #StealthFinConfigPage .sf-dpick { grid-column: 1 / -1; background: var(--sf-field); border: 1px solid var(--sf-line); border-radius: 6px; padding: .8em; margin: .3em 0; }
+    #StealthFinConfigPage .sf-dpick .sf-hbtn, #StealthFinConfigPage .sf-dpick input.sf-in { background: var(--sf-card); }
     #StealthFinConfigPage .sf-dsrow { display: flex; gap: .5em; align-items: center; margin-top: .3em; }
     #StealthFinConfigPage .sf-dsrow input { flex: 1 1 auto; min-width: 0; }
-    #StealthFinConfigPage .sf-dlist { list-style: none; margin: .4em 0 0; padding: 0; }
-    #StealthFinConfigPage .sf-dlist li { display: flex; gap: .5em; align-items: center; border-bottom: 1px solid var(--sf-line); padding: .5em 0; }
-    #StealthFinConfigPage .sf-dmain { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
-    #StealthFinConfigPage .sf-dname { font-weight: 600; }
+    #StealthFinConfigPage .sf-dhits { list-style: none; margin: 0 0 .6em; padding: 0; }
+    #StealthFinConfigPage .sf-dhits li { display: flex; gap: .8em; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--sf-line); padding: .4em 0; }
+    #StealthFinConfigPage .sf-dstat { color: var(--sf-sub); font-size: .85em; margin: .6em 0 .2em; }
     @media (max-width: 720px) {
-      #StealthFinConfigPage .sf-dlist li { flex-wrap: wrap; }
-      #StealthFinConfigPage .sf-dmain { flex: 1 0 100%; }
+      #StealthFinConfigPage .sf-dlist > li { grid-template-columns: minmax(0, 1fr) auto; }
+      #StealthFinConfigPage .sf-dformat { grid-column: 1 / -1; font-weight: 600; }
+      #StealthFinConfigPage .sf-dbtns { flex-direction: column; }
     }
-    #StealthFinConfigPage .sf-dmiss .sf-dname { color: var(--sf-error); }
-    #StealthFinConfigPage .sf-dstat { margin: .4em 0; min-height: 1.2em; }
 
     #StealthFinConfigPage .sf-save { position: sticky; bottom: 0; z-index: 5; margin-top: 1.2em; padding: .7em; background: var(--sf-card); border: 1px solid var(--sf-line); border-radius: 8px; box-shadow: 0 -6px 14px rgba(0,0,0,.2); }
     #StealthFinConfigPage .sf-save button:disabled { opacity: .5; }
@@ -134,17 +142,22 @@
           <h3 class="sf-sech"><button type="button" class="sf-toggle" aria-expanded="false" aria-controls="sfb_devcheck"><span class="sf-tname" data-t="devcheck.title"></span><span class="sf-tsum" id="sfsum_devcheck"></span><span class="sf-chev" aria-hidden="true"></span></button></h3>
           <div class="sf-secbody" id="sfb_devcheck" hidden>
             <p class="sf-ghint" data-t="devcheck.hint"></p>
-            <div class="sf-body">
-              <label class="sf-label" for="SfDcSearch" data-t="devcheck.search"></label>
-              <div class="sf-dsrow"><input class="sf-in" type="search" id="SfDcSearch" autocomplete="off" /><button type="button" class="sf-hbtn" id="SfDcFind" data-t="devcheck.find"></button></div>
-              <div class="sf-hint sf-dstat" id="SfDcStatus" role="status"></div>
-              <ul class="sf-dlist" id="SfDcHits" aria-live="polite"></ul>
+            <div class="sf-row">
+              <div class="sf-text"><label class="sf-label" for="SfDcAuto" data-t="devcheck.auto"></label><div class="sf-hint" data-t="devcheck.auto.hint"></div></div>
+              <div class="sf-mode"></div>
+              <div class="sf-val"><select id="SfDcAuto"><option value="true" data-t="common.on"></option><option value="false" data-t="common.off"></option></select></div>
             </div>
-            <h4 class="sf-gtitle" data-t="devcheck.list"></h4>
-            <div class="sf-body">
-              <div class="sf-hint sf-dstat" id="SfDcListStatus" role="status"></div>
-              <ol class="sf-dlist" id="SfDcList"></ol>
-              <div class="sf-hint sf-dstat" id="SfDcGaps"></div>
+            <div class="sf-row">
+              <div class="sf-text"><div class="sf-label" data-t="devcheck.run.title"></div><div class="sf-hint" id="SfDcState" role="status"></div></div>
+              <div class="sf-mode"></div>
+              <div class="sf-val"><button type="button" class="sf-hbtn sf-drun" id="SfDcRun"></button></div>
+            </div>
+            <div id="SfDcFormats">
+              <p class="sf-ghint" id="SfDcUnused" hidden></p>
+              <h4 class="sf-gtitle" id="SfDcPicturesTitle" data-t="devcheck.pictures"></h4>
+              <ul class="sf-body sf-dlist" id="SfDcPictures" aria-labelledby="SfDcPicturesTitle"></ul>
+              <h4 class="sf-gtitle" id="SfDcSoundsTitle" data-t="devcheck.sounds"></h4>
+              <ul class="sf-body sf-dlist" id="SfDcSounds" aria-labelledby="SfDcSoundsTitle"></ul>
             </div>
           </div>
         </div>
@@ -785,70 +798,38 @@
         renderNav([id, act]);
       }
 
-      // ---- Titles of the device check ---------------------------------------
-      // The ids of films and episodes in the order they are played, at most 30. A title comes from the search of the
-      // server (the same one this page is signed in to) and is only ever put into the page as text, never as HTML.
-      var DC_MOST = 30;
-      var DC_FIELDS = 'MediaStreams,MediaSources';
-      var DC_RANGES = { SDR: 'devcheck.range.sdr', HDR10: 'devcheck.range.hdr10', HDR10Plus: 'devcheck.range.hdr10plus', HLG: 'devcheck.range.hlg' };
-      // The common formats: [key, ID of a text or '', name that is no text]. A key is what dcDescribe() finds in a title.
-      var DC_COMMON = [
-        ['r:SDR', 'devcheck.range.sdr', ''], ['r:HDR10', 'devcheck.range.hdr10', ''], ['r:HDR10Plus', 'devcheck.range.hdr10plus', ''],
-        ['r:HLG', 'devcheck.range.hlg', ''], ['r:DV', 'devcheck.range.dv', ''],
-        ['c:H264', '', 'H264'], ['c:HEVC', '', 'HEVC'], ['c:AV1', '', 'AV1'], ['c:VP9', '', 'VP9'],
-        ['a:AAC', '', 'AAC'], ['a:AC3', '', 'AC3'], ['a:EAC3', '', 'EAC3'], ['a:TRUEHD', '', 'TRUEHD'], ['a:DTS', '', 'DTS'],
-        ['a:DTSHDMA', 'devcheck.audio.dtshdma', ''], ['a:ATMOS', 'devcheck.audio.atmos', '']
+      // ---- Films of the device check ----------------------------------------
+      // The plugin knows which film has which format and what its search found (v1/check/search). The page only changes the
+      // choices by hand; they are stored with the rest of the settings. A title is only ever put into the page as text.
+      // Each format: [name in the API, ID of its text].
+      var DC_FORMATS = [
+        ['picture.H264.SDR', 'devcheck.format.h264'], ['picture.HEVC.SDR', 'devcheck.format.hevc'], ['picture.HEVC.SDR.4K', 'devcheck.format.hevc_4k'],
+        ['picture.HEVC.HDR10', 'devcheck.format.hdr10'], ['picture.HEVC.HDR10_PLUS', 'devcheck.format.hdr10plus'], ['picture.HEVC.HLG', 'devcheck.format.hlg'],
+        ['picture.HEVC.HDR10.DV8', 'devcheck.format.dv8'], ['picture.HEVC.HLG.DV8', 'devcheck.format.dv8_hlg'], ['picture.HEVC.HDR10.DV7', 'devcheck.format.dv7'],
+        ['picture.HEVC.DV5', 'devcheck.format.dv5'], ['picture.AV1.SDR', 'devcheck.format.av1'], ['picture.AV1.SDR.4K', 'devcheck.format.av1_4k'],
+        ['picture.AV1.HDR10', 'devcheck.format.av1_hdr10'], ['picture.AV1.HLG', 'devcheck.format.av1_hlg'], ['picture.AV1.HDR10.DV10', 'devcheck.format.dv10'],
+        ['picture.VP9.SDR', 'devcheck.format.vp9'], ['sound.AC3', 'devcheck.format.ac3'], ['sound.EAC3', 'devcheck.format.eac3'],
+        ['sound.EAC3.ATMOS', 'devcheck.format.eac3_atmos'], ['sound.TRUEHD', 'devcheck.format.truehd'], ['sound.TRUEHD.ATMOS', 'devcheck.format.truehd_atmos'],
+        ['sound.DTS', 'devcheck.format.dts'], ['sound.DTS_HD', 'devcheck.format.dts_hd'], ['sound.DTS_HD.DTS_X', 'devcheck.format.dts_x'],
+        ['sound.AAC', 'devcheck.format.aac'], ['sound.FLAC', 'devcheck.format.flac'], ['sound.OPUS', 'devcheck.format.opus'],
+        ['sound.PCM', 'devcheck.format.pcm']
       ];
-      var dcList = [];          // { id, state: loading | ok | missing | unread, info }
-      var dcHits = [];          // { id, info }
-      var dcSearchState = '';   // '' | busy | done | failed
-      var dcSearchToken = 0;
-      var dcLoadToken = 0;
+      var dcState = null;       // the last answer of the server, null if there is none
+      var dcUnread = false;     // the server did not answer
+      var dcFound = {};         // format -> id that the search picks
+      var dcChosen = {};        // format -> id chosen by hand, as it will be stored
+      var dcLost = {};          // format -> stored choice that does not have the format any more
+      var dcChanged = false;    // a choice differs from what is stored
+      var dcInfos = {};         // id -> { state: loading | ok | missing | unread, name, sub }
+      var dcPick = null;        // the open search: { format, state: busy | suggested | done | failed, hits: [ids], term, token }
+      var dcToken = 0;
+      var dcTimer = 0;
+      var dcIsShown = false;
 
       function dcId(raw) { return String(raw == null ? '' : raw).replace(/-/g, '').toLowerCase(); }
-      // Same rules as the server: no ids, the empty id and repeats go, then at most 30 stay.
-      function dcClean(raw) {
-        var out = [];
-        (Array.isArray(raw) ? raw : []).forEach(function (x) {
-          var id = dcId(typeof x === 'string' ? x.trim() : x);
-          if (out.length < DC_MOST && /^[0-9a-f]{32}$/.test(id) && !/^0+$/.test(id) && out.indexOf(id) < 0) out.push(id);
-        });
-        return out;
-      }
-      function dcRange(video) {
-        var type = typeof video.VideoRangeType === 'string' ? video.VideoRangeType : '';
-        if (Object.prototype.hasOwnProperty.call(DC_RANGES, type)) return { key: type, label: t(DC_RANGES[type]) };
-        if (type.indexOf('DOVI') === 0 && type !== 'DOVIInvalid') {
-          var profile = video.DvProfile == null ? '' : String(video.DvProfile);
-          return { key: 'DV', label: profile ? t('devcheck.range.dv_profile', { profile: profile }) : t('devcheck.range.dv') };
-        }
-        return null;
-      }
-      // What a title can check: picture and sound formats (as names), and their keys for the list of gaps.
-      function dcDescribe(item) {
-        var streams = item.MediaStreams || ((item.MediaSources || [])[0] || {}).MediaStreams || [];
-        var picture = [], sound = [], keys = {};
-        function add(list, key, label) { if (!keys[key]) { keys[key] = true; list.push(label); } }
-        var video = streams.filter(function (s) { return s.Type === 'Video'; })[0];
-        if (video) {
-          var range = dcRange(video);
-          if (range) add(picture, 'r:' + range.key, range.label);
-          if (video.Codec) add(picture, 'c:' + String(video.Codec).toUpperCase().replace(/[^A-Z0-9]/g, ''), String(video.Codec).toUpperCase());
-        }
-        streams.forEach(function (s) {
-          if (s.Type !== 'Audio' || !s.Codec) return;
-          var label = String(s.Codec).toUpperCase();
-          // A profile may name two formats ("DTS-HD MA + DTS:X"): the part before the plus is the format of the track.
-          var profile = String(s.Profile || '').toUpperCase();
-          var base = profile.split('+')[0].trim();
-          if (label === 'DTS' && /^DTS-?HD/.test(base)) label = base;
-          add(sound, 'a:' + label.replace(/[^A-Z0-9]/g, ''), label);
-          if (s.AudioSpatialFormat === 'DolbyAtmos') add(sound, 'a:ATMOS', t('devcheck.audio.atmos'));
-          if (s.AudioSpatialFormat === 'DTSX' || /DTS:X/.test(profile)) add(sound, 'a:DTSX', t('devcheck.audio.dtsx'));
-        });
-        return { picture: picture, sound: sound, keys: keys };
-      }
-      // Name, the line below it (year, series and place) and what the title can check.
+      function dcUrl(path, query) { return ApiClient.getUrl('StealthFin/v1/check/' + path, query); }
+      function dcAuto() { return page.querySelector('#SfDcAuto').value === 'true'; }
+      // Name and the line below it: year, series and place.
       function dcInfo(item) {
         var parts = [];
         if (item.ProductionYear) parts.push(String(item.ProductionYear));
@@ -858,169 +839,258 @@
           var number = item.IndexNumber == null ? '?' : String(item.IndexNumber);
           parts.push(t('devcheck.episode', { series: series, season: season, number: number }));
         }
-        var found = dcDescribe(item);
-        return { name: String(item.Name || '?'), sub: parts.join(' \u00B7 '), picture: found.picture, sound: found.sound, keys: found.keys };
+        return { state: 'ok', name: String(item.Name || '?'), sub: parts.join(' \u00B7 ') };
       }
-      function dcName(entry) {
-        if (entry.state === 'ok') return entry.info.name;
-        return t(entry.state === 'missing' ? 'devcheck.missing' : entry.state === 'unread' ? 'devcheck.unread' : 'devcheck.loading');
+      function dcName(id) {
+        var info = dcInfos[id];
+        if (info && info.state === 'ok') return info.name;
+        var state = info ? info.state : 'loading';
+        return t(state === 'missing' ? 'devcheck.missing' : state === 'unread' ? 'devcheck.unread' : 'devcheck.loading');
       }
+      function dcSub(id) { return dcInfos[id] && dcInfos[id].sub || ''; }
       function dcEl(tag, cls, text) {
         var el = document.createElement(tag);
         if (cls) el.className = cls;
         if (text !== undefined) el.textContent = text;
         return el;
       }
-      // text and label are texts already: the label names the title for screen readers.
-      function dcButton(text, label, id, act, off) {
+      // text and label are texts already: the label says for screen readers what the button is about.
+      function dcButton(text, label, act, value) {
         var b = dcEl('button', 'sf-hbtn', text);
         b.type = 'button';
         b.setAttribute('aria-label', label);
-        b.setAttribute('data-dc', id);
         b.setAttribute('data-act', act);
-        if (off) b.disabled = true;
+        b.setAttribute('data-dc', value);
         return b;
       }
-      // The text of a title: name, the line below it, what it checks. All as text.
-      function dcMain(name, info) {
-        var main = dcEl('div', 'sf-dmain');
-        main.appendChild(dcEl('div', 'sf-dname', name));
-        if (info) {
-          if (info.sub) main.appendChild(dcEl('div', 'sf-hint', info.sub));
-          var picture = info.picture.length ? listOf(info.picture) : '';
-          var sound = info.sound.length ? listOf(info.sound) : '';
-          if (picture) main.appendChild(dcEl('div', 'sf-hint', t('devcheck.cover.picture', { formats: picture })));
-          if (sound) main.appendChild(dcEl('div', 'sf-hint', t('devcheck.cover.sound', { formats: sound })));
-          if (!picture && !sound) main.appendChild(dcEl('div', 'sf-hint', t('devcheck.cover.none')));
+      function dcStateText() {
+        if (dcUnread) return t('devcheck.state.unread');
+        if (!dcAuto()) return t('devcheck.state.off');
+        if (!dcState) return t('devcheck.loading');
+        if (dcState.running) return dcState.total ? t('devcheck.state.running', { done: dcState.done, total: dcState.total }) : t('devcheck.state.start');
+        if (dcState.failed) return t('devcheck.state.failed');
+        if (!dcState.finished) return t('devcheck.state.never');
+        var time = new Intl.DateTimeFormat(sources.length ? sources[0].locale : 'de', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(dcState.finished));
+        return t('devcheck.state.done', { time: time });
+      }
+      // The film of a format, or why there is none.
+      function dcFilm(format) {
+        var box = dcEl('div', 'sf-dfilm');
+        var chosen = dcChosen[format];
+        var id = chosen || (dcAuto() ? dcFound[format] : '');
+        if (!id) {
+          var why = !dcAuto() ? t('devcheck.not_chosen') : dcState && dcState.finished ? t('devcheck.none') : t('devcheck.not_searched');
+          box.appendChild(dcEl('div', 'sf-dnone', why));
+          return box;
         }
-        return main;
+        var isMissing = dcInfos[id] && dcInfos[id].state === 'missing';
+        box.appendChild(dcEl('div', isMissing ? 'sf-dmiss' : '', dcName(id)));
+        var isLost = !!chosen && dcLost[format] === chosen;
+        var facts = [dcSub(id), isLost ? t('devcheck.lost') : chosen ? t('devcheck.by_hand') : t('devcheck.by_search')].filter(Boolean).join(' \u00B7 ');
+        box.appendChild(dcEl('div', 'sf-hint', isMissing ? t('devcheck.missing.hint') : facts));
+        return box;
       }
-      function dcGaps() {
-        if (!dcList.length || dcList.some(function (e) { return e.state === 'loading' || e.state === 'unread'; })) return '';
-        var covered = {};
-        dcList.forEach(function (e) { if (e.state === 'ok') Object.keys(e.info.keys).forEach(function (k) { covered[k] = true; }); });
-        var lacking = DC_COMMON.filter(function (c) { return !covered[c[0]]; }).map(function (c) { return c[1] ? t(c[1]) : c[2]; });
-        if (!lacking.length) return t('devcheck.gaps_none');
-        var formats = listOf(lacking);
-        return t('devcheck.gaps', { formats: formats });
-      }
-      // focus: ['add'] goes to the next «Hinzufügen», [id, act] stays on that button of the list, ['at', index] on the remove button there.
-      function renderDc(focus) {
-        var inList = {};
-        dcList.forEach(function (e) { inList[e.id] = true; });
-        var full = dcList.length >= DC_MOST;
-
-        var hits = page.querySelector('#SfDcHits');
-        hits.replaceChildren();
-        dcHits.forEach(function (hit) {
+      function dcPanel() {
+        var box = dcEl('div', 'sf-dpick');
+        var label = dcEl('label', 'sf-label', t('devcheck.search'));
+        label.htmlFor = 'SfDcSearch';
+        var line = dcEl('div', 'sf-dsrow');
+        var input = dcEl('input', 'sf-in');
+        input.type = 'search';
+        input.id = 'SfDcSearch';
+        input.autocomplete = 'off';
+        input.setAttribute('data-format', dcPick.format);
+        input.value = dcPick.term;
+        line.appendChild(input);
+        line.appendChild(dcButton(t('devcheck.find'), t('devcheck.find'), 'find', dcPick.format));
+        var n = dcPick.hits.length;
+        var status = dcPick.state === 'busy' ? t('devcheck.searching') : dcPick.state === 'failed' ? t('devcheck.search_failed') :
+          dcPick.state === 'suggested' ? (n ? t('devcheck.suggested', { count: n }) : t('devcheck.no_suggestions')) :
+          n ? t('devcheck.found', { count: n }) : t('devcheck.no_hits');
+        var stat = dcEl('div', 'sf-dstat', status);
+        stat.setAttribute('role', 'status');
+        var hits = dcEl('ul', 'sf-dhits');
+        dcPick.hits.forEach(function (id) {
           var li = dcEl('li');
-          li.appendChild(dcMain(hit.info.name, hit.info));
-          if (inList[hit.id]) li.appendChild(dcEl('span', 'sf-hint', t('devcheck.in_list')));
-          else li.appendChild(dcButton(t('devcheck.add'), t('devcheck.add.label', { name: hit.info.name }), hit.id, 'add', full));
+          var film = dcEl('div', 'sf-dfilm');
+          film.appendChild(dcEl('div', '', dcName(id)));
+          if (dcSub(id)) film.appendChild(dcEl('div', 'sf-hint', dcSub(id)));
+          li.appendChild(film);
+          li.appendChild(dcButton(t('devcheck.take'), t('devcheck.take.label', { name: dcName(id) }), 'take', id));
           hits.appendChild(li);
         });
-        var status = [];
-        if (dcSearchState === 'busy') status.push(t('devcheck.searching'));
-        else if (dcSearchState === 'failed') status.push(t('devcheck.search_failed'));
-        else if (dcSearchState === 'done') status.push(dcHits.length ? t('devcheck.found', { count: dcHits.length }) : t('devcheck.no_hits'));
-        if (full) status.push(t('devcheck.full', { count: DC_MOST }));
-        page.querySelector('#SfDcStatus').textContent = status.join(' \u00B7 ');
+        [label, line, stat, hits, dcButton(t('devcheck.close'), t('devcheck.close'), 'close', dcPick.format)].forEach(function (el) { box.appendChild(el); });
+        return box;
+      }
+      // Draws the group. What somebody types stays, and so does the focus; focus names the button that gets it instead: [act, value].
+      function renderDc(focus) {
+        var field = page.querySelector('#SfDcSearch');
+        if (field && dcPick && field.getAttribute('data-format') === dcPick.format) dcPick.term = field.value;
+        var active = document.activeElement;
+        var typing = !!field && active === field;
+        if (!focus && active && active.getAttribute && active.getAttribute('data-dc') && page.contains(active)) focus = [active.getAttribute('data-act'), active.getAttribute('data-dc')];
 
-        var list = page.querySelector('#SfDcList');
-        list.replaceChildren();
-        dcList.forEach(function (e, i) {
-          var name = dcName(e);
-          var li = dcEl('li', e.state === 'missing' ? 'sf-dmiss' : '');
-          var main = dcMain(name, e.state === 'ok' ? e.info : null);
-          if (e.state === 'missing') main.appendChild(dcEl('div', 'sf-hint', t('devcheck.missing.hint')));
-          li.appendChild(main);
-          li.appendChild(dcButton(t('devcheck.up'), t('devcheck.up.label', { name: name }), e.id, 'up', i === 0));
-          li.appendChild(dcButton(t('devcheck.down'), t('devcheck.down.label', { name: name }), e.id, 'down', i === dcList.length - 1));
-          li.appendChild(dcButton(t('devcheck.remove'), t('devcheck.remove.label', { name: name }), e.id, 'remove', false));
-          list.appendChild(li);
+        page.querySelector('#SfDcState').textContent = dcStateText();
+        var run = page.querySelector('#SfDcRun');
+        var isRunning = !!dcState && dcState.running;
+        run.textContent = isRunning ? t('devcheck.stop') : t('devcheck.run');
+        run.disabled = !dcState || (!dcAuto() && !isRunning);
+        page.querySelector('#SfDcFormats').hidden = !dcState;
+        var unused = (dcState && dcState.unused) || [];
+        page.querySelector('#SfDcUnused').hidden = !unused.length;
+        page.querySelector('#SfDcUnused').textContent = unused.length ? t('devcheck.unused', { titles: listOf(unused.map(dcName)) }) : '';
+        var lists = [page.querySelector('#SfDcPictures'), page.querySelector('#SfDcSounds')];
+        lists.forEach(function (list) { list.replaceChildren(); });
+        var filled = 0;
+        DC_FORMATS.forEach(function (f) {
+          var name = t(f[1]);
+          var li = dcEl('li');
+          var has = dcChosen[f[0]] || (dcAuto() && dcFound[f[0]]);
+          if (has) filled++;
+          li.appendChild(dcEl('div', 'sf-dformat', name));
+          li.appendChild(dcFilm(f[0]));
+          var buttons = dcEl('div', 'sf-dbtns');
+          if (dcChosen[f[0]]) buttons.appendChild(dcButton(t('devcheck.reset'), t('devcheck.reset.label', { format: name }), 'reset', f[0]));
+          var open = dcButton(has ? t('devcheck.change') : t('devcheck.choose'), has ? t('devcheck.change.label', { format: name }) : t('devcheck.choose.label', { format: name }), 'open', f[0]);
+          var isOpen = !!dcPick && dcPick.format === f[0];
+          open.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+          buttons.appendChild(open);
+          li.appendChild(buttons);
+          if (isOpen) li.appendChild(dcPanel());
+          lists[f[0].indexOf('picture') === 0 ? 0 : 1].appendChild(li);
         });
-        var unread = dcList.some(function (e) { return e.state === 'unread'; });
-        page.querySelector('#SfDcListStatus').textContent = !dcList.length ? t('devcheck.empty') : unread ? t('devcheck.load_failed') : '';
-        page.querySelector('#SfDcGaps').textContent = dcGaps();
-        page.querySelector('#sfsum_devcheck').textContent = dcList.length ? t('devcheck.summary', { count: dcList.length }) : t('devcheck.summary_empty');
+        page.querySelector('#sfsum_devcheck').textContent = !dcState ? '' : !filled && !dcAuto() ? t('devcheck.summary_off') : t('devcheck.summary', { count: filled });
 
-        if (focus) {
-          var btn = null;
-          if (focus[0] === 'add') btn = page.querySelector('#SfDcHits button[data-act="add"]:not([disabled])');
-          else if (focus[0] === 'at') btn = page.querySelectorAll('#SfDcList button[data-act="remove"]')[Math.min(focus[1], dcList.length - 1)];
-          else {
-            btn = page.querySelector('#SfDcList [data-dc="' + focus[0] + '"][data-act="' + focus[1] + '"]');
-            if (!btn || btn.disabled) btn = page.querySelector('#SfDcList [data-dc="' + focus[0] + '"][data-act="' + (focus[1] === 'up' ? 'down' : 'up') + '"]');
-          }
-          if (!btn || btn.disabled) btn = page.querySelector('#SfDcSearch');
+        if (typing || (focus && focus[0] === 'type')) {
+          var input = page.querySelector('#SfDcSearch');
+          if (input) input.focus();
+        } else if (focus) {
+          var btn = page.querySelector('#SfDcFormats [data-act="' + focus[0] + '"][data-dc="' + focus[1] + '"]');
           if (btn) btn.focus();
         }
       }
-      // Asks the server for the titles of the list that are not known yet.
-      function dcLoad() {
-        var wanted = dcList.filter(function (e) { return e.state === 'loading'; }).map(function (e) { return e.id; });
-        var token = ++dcLoadToken;
+      // Asks the server for the names of titles that are not known yet.
+      function dcNames(ids) {
+        var wanted = ids.filter(function (id, i) { return id && ids.indexOf(id) === i && (!dcInfos[id] || dcInfos[id].state === 'unread'); });
         renderDc();
         if (!wanted.length) return;
-        ApiClient.getJSON(ApiClient.getUrl('Items', { ids: wanted.join(','), userId: ApiClient.getCurrentUserId(), fields: DC_FIELDS })).then(function (r) {
-          if (token !== dcLoadToken) return;
-          var byId = {};
-          ((r && r.Items) || []).forEach(function (item) { byId[dcId(item.Id)] = item; });
-          dcList.forEach(function (e) {
-            if (e.state !== 'loading') return;
-            e.state = byId[e.id] ? 'ok' : 'missing';
-            if (byId[e.id]) e.info = dcInfo(byId[e.id]);
-          });
+        wanted.forEach(function (id) { dcInfos[id] = { state: 'loading' }; });
+        ApiClient.getJSON(ApiClient.getUrl('Items', { ids: wanted.join(','), userId: ApiClient.getCurrentUserId() })).then(function (r) {
+          ((r && r.Items) || []).forEach(function (item) { dcInfos[dcId(item.Id)] = dcInfo(item); });
+          wanted.forEach(function (id) { if (dcInfos[id].state === 'loading') dcInfos[id] = { state: 'missing' }; });
           renderDc();
         }, function () {
-          if (token !== dcLoadToken) return;
-          dcList.forEach(function (e) { if (e.state === 'loading') e.state = 'unread'; });
+          wanted.forEach(function (id) { dcInfos[id] = { state: 'unread' }; });
           renderDc();
         });
       }
-      function dcSearch() {
-        var q = page.querySelector('#SfDcSearch').value.trim();
-        if (!q) return;
-        var token = ++dcSearchToken;
-        dcSearchState = 'busy';
-        dcHits = [];
+      function dcLater(ms) {
+        clearTimeout(dcTimer);
+        if (dcIsShown) dcTimer = setTimeout(dcLoad, ms);
+      }
+      // All of an answer but the progress. While that alone moves on, nothing is drawn anew, so no click gets lost.
+      function dcRest(answer) { return JSON.stringify([answer.running, answer.finished, answer.failed, answer.formats, answer.unused]); }
+      function dcTake(answer) {
+        var isSame = !!dcState && !dcUnread && dcRest(dcState) === dcRest(answer);
+        clearTimeout(dcTimer);
+        if (answer.running) dcLater(1000);
+        dcState = answer;
+        if (isSame) {
+          page.querySelector('#SfDcState').textContent = dcStateText();
+          return;
+        }
+        dcUnread = false;
+        dcFound = {};
+        dcLost = {};
+        if (!dcChanged) dcChosen = {};
+        (answer.formats || []).forEach(function (f) {
+          if (f.found) dcFound[f.id] = f.found;
+          if (f.lost) dcLost[f.id] = f.chosen;
+          if (f.chosen && !dcChanged) dcChosen[f.id] = f.chosen;
+        });
+        var ids = (answer.unused || []).slice();
+        DC_FORMATS.forEach(function (f) { ids.push(dcFound[f[0]], dcChosen[f[0]]); });
+        dcNames(ids);
+      }
+      // Tries again after a while, as long as somebody has the page open.
+      function dcFail() {
+        dcLater(10000);
+        if (dcUnread) return;
+        dcUnread = true;
         renderDc();
-        ApiClient.getJSON(ApiClient.getUrl('Items', { searchTerm: q, includeItemTypes: 'Movie,Episode', recursive: true, limit: 20, userId: ApiClient.getCurrentUserId(), fields: DC_FIELDS })).then(function (r) {
-          if (token !== dcSearchToken) return;
-          dcHits = ((r && r.Items) || []).filter(function (item) { return item.Id; }).map(function (item) { return { id: dcId(item.Id), info: dcInfo(item) }; });
-          dcSearchState = 'done';
-          renderDc();
+      }
+      function dcLoad() { ApiClient.getJSON(dcUrl('search')).then(dcTake, dcFail); }
+      function dcRun() {
+        var type = dcState && dcState.running ? 'DELETE' : 'POST';
+        ApiClient.ajax({ type: type, url: dcUrl('search'), dataType: 'json' }).then(dcTake, dcFail);
+      }
+      function dcOpen(format) {
+        var token = ++dcToken;
+        dcPick = { format: format, state: 'busy', hits: [], term: '' };
+        renderDc(['type']);
+        ApiClient.getJSON(dcUrl('suggestions', { format: format })).then(function (r) {
+          if (token !== dcToken) return;
+          dcPick.state = 'suggested';
+          dcPick.hits = (r && r.films) || [];
+          dcNames(dcPick.hits);
         }, function () {
-          if (token !== dcSearchToken) return;
-          dcHits = [];
-          dcSearchState = 'failed';
+          if (token !== dcToken) return;
+          dcPick.state = 'failed';
           renderDc();
         });
+      }
+      // The search of the server finds titles by their name, and the plugin says which of them have the format.
+      function dcSearch() {
+        var q = page.querySelector('#SfDcSearch').value.trim();
+        if (!q || !dcPick) return;
+        var token = ++dcToken;
+        var pick = dcPick;
+        pick.state = 'busy';
+        pick.hits = [];
+        renderDc();
+        function failed() {
+          if (token !== dcToken) return;
+          pick.state = 'failed';
+          renderDc();
+        }
+        function done(ids) {
+          pick.state = 'done';
+          pick.hits = ids;
+          renderDc();
+        }
+        ApiClient.getJSON(ApiClient.getUrl('Items', { searchTerm: q, includeItemTypes: 'Movie,Episode', recursive: true, limit: 50, userId: ApiClient.getCurrentUserId() })).then(function (r) {
+          if (token !== dcToken) return;
+          var ids = ((r && r.Items) || []).filter(function (item) { return item.Id; }).map(function (item) {
+            var id = dcId(item.Id);
+            dcInfos[id] = dcInfo(item);
+            return id;
+          });
+          if (!ids.length) { done(ids); return; }
+          ApiClient.getJSON(dcUrl('formats', { ids: ids.join(',') })).then(function (answer) {
+            if (token !== dcToken) return;
+            var formats = (answer && answer.formats) || {};
+            done(ids.filter(function (id) { return (formats[id] || []).indexOf(pick.format) >= 0; }));
+          }, failed);
+        }, failed);
       }
       function dcEvent(e) {
         var el = e.target.closest ? e.target.closest('button[data-dc]') : null;
-        if (!el || el.disabled) return;
-        var id = el.getAttribute('data-dc'), act = el.getAttribute('data-act');
-        var ids = dcList.map(function (x) { return x.id; });
-        var at = ids.indexOf(id);
-        if (act === 'add') {
-          var hit = dcHits.filter(function (x) { return x.id === id; })[0];
-          if (at < 0 && hit && dcList.length < DC_MOST) dcList.push({ id: id, state: 'ok', info: hit.info });
-          renderDc(['add']);
+        if (!el) return;
+        var act = el.getAttribute('data-act'), value = el.getAttribute('data-dc');
+        if (act === 'find') { dcSearch(); return; }
+        if (act === 'open' && !(dcPick && dcPick.format === value)) { dcOpen(value); return; }
+        var format = dcPick && dcPick.format;
+        if (act === 'take') { dcChosen[format] = value; dcChanged = true; }
+        if (act === 'reset') {
+          delete dcChosen[value];
+          dcChanged = true;
+          renderDc(['open', value]);
           return;
         }
-        if (at < 0) return;
-        if (act === 'remove') {
-          dcList.splice(at, 1);
-          renderDc(['at', at]);
-          return;
-        }
-        var to = act === 'up' ? at - 1 : at + 1;
-        if (to < 0 || to >= dcList.length) return;
-        var moved = dcList[at];
-        dcList[at] = dcList[to];
-        dcList[to] = moved;
-        renderDc([id, act]);
+        // Taken or closed: the search goes away.
+        dcToken++;
+        dcPick = null;
+        renderDc(['open', format]);
       }
 
       // ---- Home rows --------------------------------------------------------
@@ -1140,7 +1210,16 @@
         } catch (e) { el.textContent = ''; }
       }
 
+      page.addEventListener('pagehide', function () { dcIsShown = false; clearTimeout(dcTimer); });
       page.addEventListener('pageshow', function () {
+        dcIsShown = true;
+        dcState = null;
+        dcUnread = dcChanged = false;
+        dcFound = {};
+        dcChosen = {};
+        dcInfos = {};
+        dcPick = null;
+        dcToken++;
         // Jellyfin keeps the page between visits, and its language may have changed since: draw it anew, closed like a
         // fresh one.
         render();
@@ -1162,10 +1241,7 @@
           syncHome();
           homeRows = (config.HomeRows && config.HomeRows.length ? config.HomeRows : templateRows()).map(function (r) { return JSON.parse(JSON.stringify(r)); });
           renderHome();
-          dcList = dcClean(config.DeviceCheckFilms).map(function (id) { return { id: id, state: 'loading' }; });
-          dcHits = [];
-          dcSearchState = '';
-          page.querySelector('#SfDcSearch').value = '';
+          page.querySelector('#SfDcAuto').value = config.DeviceCheckSearch === false ? 'false' : 'true';
           dcLoad();
           ApiClient.getJSON(ApiClient.getUrl('Library/VirtualFolders')).then(function (folders) {
             libraryNames = (folders || []).map(function (f) { return f.Name; }).filter(Boolean);
@@ -1212,12 +1288,12 @@
         syncAllBtn();
       });
       // The elements of the device check stay between visits, so these are set once.
-      page.querySelector('#SfDcFind').addEventListener('click', dcSearch);
-      page.querySelector('#SfDcSearch').addEventListener('keydown', function (e) {
-        if (e.key === 'Enter') { e.preventDefault(); dcSearch(); }
+      page.querySelector('#SfDcRun').addEventListener('click', dcRun);
+      page.querySelector('#SfDcAuto').addEventListener('change', function () { renderDc(); });
+      page.querySelector('#SfDcFormats').addEventListener('click', dcEvent);
+      page.querySelector('#SfDcFormats').addEventListener('keydown', function (e) {
+        if (e.target.id === 'SfDcSearch' && e.key === 'Enter') { e.preventDefault(); dcSearch(); }
       });
-      page.querySelector('#SfDcHits').addEventListener('click', dcEvent);
-      page.querySelector('#SfDcList').addEventListener('click', dcEvent);
       page.querySelector('#SfLegendBtn').addEventListener('click', function () { setOpen(this, this.getAttribute('aria-expanded') !== 'true'); });
       // The headers follow every change at once.
       ['input', 'change', 'click'].forEach(function (ev) { form.addEventListener(ev, updateSummaries); });
@@ -1247,7 +1323,12 @@
           });
           config.HomeUseBuiltIn = page.querySelector('#SfHomeBuiltIn').value === 'true';
           config.HomeRows = readHomeRows();
-          config.DeviceCheckFilms = dcList.map(function (e) { return e.id; });
+          config.DeviceCheckSearch = dcAuto();
+          // Unchanged choices stay as they are stored. A change also takes over what the list of 0.30.0 covers.
+          if (dcChanged) {
+            config.DeviceCheckChoices = Object.keys(dcChosen).map(function (format) { return { Format: format, Film: dcChosen[format] }; });
+            config.DeviceCheckFilms = [];
+          }
           config.PrerenderEnabled = page.querySelector('#PrerenderEnabled').value === 'true';
           config.PrerenderParallelism = Math.min(Math.max(1, Math.floor((navigator.hardwareConcurrency || 2) / 2)), Math.max(1, parseInt(page.querySelector('#PrerenderParallelism').value, 10) || 1));
           var delayMs = parseInt(page.querySelector('#PrerenderDelayMs').value, 10);
@@ -1257,6 +1338,9 @@
             fill(result.settings);
             fillLibs(config);
             updateSummaries();
+            dcChanged = false;
+            dcState = null;
+            dcLoad();
           });
         });
         return false;

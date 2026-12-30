@@ -52,38 +52,26 @@ public class DeviceCheckFilmsTests
     }
 
     [Fact]
-    public void NoListIsAnEmptyList()
-    {
-        Assert.Empty(DeviceCheckFilms.Clean(null));
-        Assert.Empty(DeviceCheckFilms.Visible(null, _ => true));
-    }
+    public void NoListIsAnEmptyList() => Assert.Empty(DeviceCheckFilms.Clean(null));
 
     [Fact]
-    public void AnswerIsThirtyTwoHexDigitsInOrder() =>
-        Assert.Equal([N(2), N(1)], DeviceCheckFilms.Visible([Id(2).ToString("D"), N(1)], _ => true));
-
-    [Fact]
-    public void ATitleTheAccountMayNotSeeIsLeftOut()
+    public void ChoicesKeepOnlyKnownFormatsWithAnId()
     {
-        var allowed = new HashSet<Guid> { Id(1), Id(3) };
-        Assert.Equal([N(1), N(3)], DeviceCheckFilms.Visible([N(1), N(2), N(3)], allowed.Contains));
-        Assert.Empty(DeviceCheckFilms.Visible([N(2)], new HashSet<Guid>().Contains));
-    }
-
-    [Fact]
-    public void ADeletedTitleIsLeftOut()
-    {
-        // The server finds no item for the id: the check says no.
-        var existing = new HashSet<Guid> { Id(2) };
-        Assert.Equal([N(2)], DeviceCheckFilms.Visible([N(1), N(2)], existing.Contains));
-    }
-
-    [Fact]
-    public void ItIsAskedOnlyForCleanIds()
-    {
-        var asked = new List<Guid>();
-        DeviceCheckFilms.Visible(["bad", N(1), N(1)], id => { asked.Add(id); return true; });
-        Assert.Equal([Id(1)], asked);
+        DeviceCheckChoice?[] stored =
+        [
+            null,
+            new() { Format = "sound.AC3", Film = N(1) },
+            new() { Format = "sound.AC3", Film = N(2) },
+            new() { Format = "sound.NEW", Film = N(3) },
+            new() { Format = "sound.DTS", Film = "nonsense" },
+            new() { Format = "sound.AAC", Film = Guid.Empty.ToString("N") },
+            new() { Format = " picture.H264.SDR ", Film = Id(4).ToString("D").ToUpperInvariant() },
+        ];
+        var choices = DeviceCheckFilms.Choices(stored);
+        Assert.Equal(2, choices.Count);
+        Assert.Equal(Id(1), choices[CheckFormats.PlaceOf("sound.AC3")]);
+        Assert.Equal(Id(4), choices[CheckFormats.PlaceOf("picture.H264.SDR")]);
+        Assert.Empty(DeviceCheckFilms.Choices(null));
     }
 
     [Fact]
@@ -99,7 +87,8 @@ public class DeviceCheckFilmsTests
         using var reader = new StringReader(xml);
         var config = (PluginConfiguration)serializer.Deserialize(reader)!;
         Assert.Empty(config.DeviceCheckFilms);
-        Assert.Empty(DeviceCheckFilms.Visible(config.DeviceCheckFilms, _ => true));
+        Assert.Empty(config.DeviceCheckChoices);
+        Assert.True(config.DeviceCheckSearch);
     }
 
     [Fact]
@@ -115,5 +104,21 @@ public class DeviceCheckFilmsTests
         using var reader = new StringReader(xml);
         var config = (PluginConfiguration)serializer.Deserialize(reader)!;
         Assert.Equal([N(2), N(1)], config.DeviceCheckFilms);
+    }
+
+    [Fact]
+    public void ChoicesAndTheSwitchAreStored()
+    {
+        var serializer = new System.Xml.Serialization.XmlSerializer(typeof(PluginConfiguration));
+        using var writer = new StringWriter();
+        serializer.Serialize(writer, new PluginConfiguration
+        {
+            DeviceCheckSearch = false,
+            DeviceCheckChoices = [new() { Format = "sound.AC3", Film = N(1) }],
+        });
+        using var reader = new StringReader(writer.ToString());
+        var config = (PluginConfiguration)serializer.Deserialize(reader)!;
+        Assert.False(config.DeviceCheckSearch);
+        Assert.Equal(Id(1), DeviceCheckFilms.Choices(config.DeviceCheckChoices)[CheckFormats.PlaceOf("sound.AC3")]);
     }
 }
