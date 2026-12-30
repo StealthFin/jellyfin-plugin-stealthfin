@@ -374,13 +374,16 @@ mkfilm "/media/hdr/Twin (2020)/Twin (2020) - B.mkv" hlg flac
 docker exec $NAME sh -c "printf '<movie><mpaa>PG</mpaa></movie>' > '/media/hdr/Twin (2020)/movie.nfo'"
 mkfilm "/media/hdr/Pair (2020)/Pair (2020).mkv" sdr pcm_s16le
 nfo "/media/hdr/Pair (2020)/Pair (2020)" movie PG
+# A copy that broke off: the only VP9 film, its header still says 400 seconds.
+docker exec $NAME sh -c "mkdir -p '/media/hdr/Cut (2020)' && /usr/lib/jellyfin-ffmpeg/ffmpeg -v error -y -f lavfi -i testsrc2=size=1920x1080:rate=1 -t 400 -c:v libvpx-vp9 -deadline realtime -cpu-used 8 -b:v 2M -an /tmp/whole.mkv && head -c 600000 /tmp/whole.mkv > '/media/hdr/Cut (2020)/Cut (2020).mkv'" || fail "test film Cut"
+nfo "/media/hdr/Cut (2020)/Cut (2020)" movie PG
 echo "$CONFON" | curl -sf -X POST $BASE/Plugins/$PID/Configuration -H "$H" "${A[@]}" -d @- >/dev/null
 curl -sf -X POST $BASE/Library/Refresh "${A[@]}" >/dev/null
 for _ in $(seq 90); do
   N=$(get "/Items?recursive=true&includeItemTypes=Movie&fields=MediaSources&userId=$ADMINID" "${A[@]}" | py 'print(sum(1 for x in d["Items"] if (x.get("RunTimeTicks") or 0)>=3000000000))')
-  [ "$N" -ge 5 ] && break; sleep 2
+  [ "$N" -ge 6 ] && break; sleep 2
 done
-[ "$N" -ge 5 ] || fail "long test films not in the library ($N)"
+[ "$N" -ge 6 ] || fail "long test films not in the library ($N)"
 [ "$(code $SEARCH)" = 401 ] || fail "search state without token"
 for how in GET POST DELETE; do [ "$(code -X $how $SEARCH "${U[@]}")" = 403 ] || fail "search open to a user ($how)"; done
 [ "$(code "$BASE/StealthFin/v1/check/suggestions?format=sound.AC3" "${U[@]}")" = 403 ] || fail "suggestions open to a user"
@@ -402,6 +405,8 @@ echo "$SEEN" | NAMES="$NAMES" py '
 import os; n=json.loads(os.environ["NAMES"]); films={n[i] for i in d["films"]}; gaps=set(d["notFound"])
 assert films=={"Test","Long","Twin","Pair"}, (films, d)
 assert not gaps & {"picture.H264.SDR","picture.HEVC.HDR10","picture.HEVC.HLG","sound.AC3","sound.EAC3","sound.AAC","sound.FLAC","sound.PCM"}, gaps
+# The film that was cut off is not named, but nobody calls its format missing either.
+assert "picture.VP9.SDR" not in gaps, gaps
 assert {"sound.OPUS","picture.HEVC.DV5","sound.TRUEHD.ATMOS","picture.HEVC.SDR"} <= gaps, gaps' || fail "found films of the viewer: $SEEN"
 get $CHECK "${A[@]}" | NAMES="$NAMES" py 'import os;n=json.loads(os.environ["NAMES"]);assert "Vault" in {n[i] for i in d["films"]} and "sound.OPUS" not in d["notFound"], d' || fail "found films of the admin"
 case $SEEN in *media*|*mkv*|*Long*) fail "check films give a path or a name away" ;; esac
