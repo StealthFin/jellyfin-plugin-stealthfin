@@ -20,18 +20,26 @@ public sealed record CheckFind(Guid Id, Guid FileId, uint Mask, int Kind, int Bi
     /// <summary>A film that is shorter is often a clip or a sample.</summary>
     private static readonly long UsualTicks = TimeSpan.FromMinutes(40).Ticks;
 
+    /// <summary>
+    /// The least a whole film has, in bits per second for each column of the picture: 150 kbit/s at 1920, 25 at 320.
+    /// Far below what even a thrifty encoder needs, so only files cut off early on (a broken copy or download) are under it.
+    /// </summary>
+    private const int LeastPerColumn = 80;
+
     /// <summary>The entry for a file, or null if it says nothing about any format.</summary>
     public static CheckFind? From(Guid titleId, bool isEpisode, CheckFile file)
     {
         var mask = CheckFormats.MaskOf(file);
         var doubt = CheckFormats.DoubtOf(file);
-        if (mask == 0 || CheckFormats.EndingRank(file.Path) is not int ending)
+        // The length stands at the start of a file: one that was cut off still claims all of it, but cannot be played.
+        var bySize = file is { Size: > 0, RunTimeTicks: > 0 } ? file.Size.Value * 8.0 * TimeSpan.TicksPerSecond / file.RunTimeTicks.Value : 0;
+        var isCutOff = bySize > 0 && bySize < (CheckFormats.PictureOf(file)?.Width ?? 0) * (double)LeastPerColumn;
+        if (mask == 0 || isCutOff || CheckFormats.EndingRank(file.Path) is not int ending)
         {
             return (mask | doubt) == 0 ? null : new CheckFind(titleId, file.Id, 0, 0, int.MaxValue, mask | doubt);
         }
 
         // Two sources for the same number: whichever is higher is the careful guess.
-        var bySize = file.Size is > 0 ? file.Size.Value * 8.0 * TimeSpan.TicksPerSecond / file.RunTimeTicks!.Value : 0;
         var rate = Math.Max(file.Bitrate ?? 0, bySize);
         var bitrate = rate <= 0 || rate >= int.MaxValue ? int.MaxValue : (int)rate;
         var size = bitrate <= UsualBitrate ? 0 : bitrate <= LargeBitrate || bitrate == int.MaxValue ? 1 : 2;

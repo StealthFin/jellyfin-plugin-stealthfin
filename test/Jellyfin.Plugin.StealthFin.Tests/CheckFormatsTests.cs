@@ -124,6 +124,29 @@ public class CheckFormatsTests
         Assert.Equal(isTaken ? [] : formats, Names(find.Doubt));
     }
 
+    /// <summary>100 minutes long each. In doubt a file is taken: only what is far too small for its length and picture is not.</summary>
+    [Theory]
+    [InlineData(1920, 3_000_000L, false)]
+    [InlineData(1920, 100_000_000L, false)]
+    [InlineData(1920, 115_200_000L, true)]
+    [InlineData(3840, 115_200_000L, false)]
+    [InlineData(3840, 230_400_000L, true)]
+    [InlineData(640, 40_000_000L, true)]
+    [InlineData(1920, null, true)]
+    [InlineData(1920, 0L, true)]
+    [InlineData(null, 3_000_000L, true)]
+    public void AFileThatWasCutOffIsNotTakenButKeepsItsFormatsInDoubt(int? width, long? size, bool isTaken)
+    {
+        var find = CheckFind.From(A, false, File(Film, Picture("h264") with { Width = width }, Sound("aac")) with { Size = size, Bitrate = null })!;
+        string[] formats = ["picture.H264.SDR", "sound.AAC"];
+        Assert.Equal(isTaken ? formats : [], Names(find.Mask));
+        Assert.Equal(isTaken ? [] : formats, Names(find.Doubt));
+    }
+
+    [Fact]
+    public void ASizeWithoutALengthSaysNothing() =>
+        Assert.Null(CheckFind.From(A, false, File(null, Picture("h264"), Sound("aac")) with { Size = 3_000_000 }));
+
     [Fact]
     public void DoubtIsOnlyWhereTheServerIsNotSure()
     {

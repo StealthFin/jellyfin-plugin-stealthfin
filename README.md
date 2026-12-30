@@ -86,7 +86,7 @@ the app used before; the routes keep the same shape under `/StealthFin`.
     film: an app looks itself for a format that neither `films` covers nor `notFound` names. The names are fixed and never change;
     new ones may be added, and an app ignores those it does not know. In doubt a format is left out.
     That is so when a file the account may see has it but is of a kind the search does not pick (disc image, link, rare
-    ending, 10-bit H.264, 4:2:2), and when the server does not fully know a visible file: one whose streams it has not
+    ending, 10-bit H.264, 4:2:2, a file that was cut off), and when the server does not fully know a visible file: one whose streams it has not
     read yet leaves out every format it might have. This starts no further searches; the next change of the library does. The names:
     `picture.H264.SDR`, `picture.HEVC.SDR`, `picture.HEVC.SDR.4K`, `picture.HEVC.HDR10`, `picture.HEVC.HDR10_PLUS`,
     `picture.HEVC.HLG`, `picture.HEVC.HDR10.DV8`, `picture.HEVC.HLG.DV8`, `picture.HEVC.HDR10.DV7`, `picture.HEVC.DV5`,
@@ -100,7 +100,9 @@ the app used before; the routes keep the same shape under `/StealthFin`.
   - **The search** uses only what the server stored about the picture and the sounds; no file is opened or looked for.
     HDR10+, Dolby Atmos, DTS-HD and DTS:X count only where the server names them. All versions of a title count. A film is
     at least 5 minutes long and a file a device can read directly (no disc, disc image or link; no H.264 with 10 bits, no
-    4:2:2). Preferred are films over episodes and shorts, usual containers, at most 40 Mbit/s, and beside the format under
+    4:2:2). A file far too small for its length is not picked either (since 0.31.1): below 80 bit/s for each column of
+    the picture, so 150 kbit/s at 1920, it was cut off by a broken copy or download. Without a size, a length or a width
+    in the database it counts as whole. Preferred are films over episodes and shorts, usual containers, at most 40 Mbit/s, and beside the format under
     test a sound or picture that nearly every device plays; among equals the lower bit rate. It reads 500 titles at a time
     with a pause between, in the background, and keeps the result in memory. It starts a minute after the server, and
     again after a change of the library once that has been quiet for a minute, at most every 10 minutes and never during a
